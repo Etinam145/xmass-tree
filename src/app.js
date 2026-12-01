@@ -23,6 +23,7 @@ const shareResult = document.getElementById('share-result');
 
 const params = new URLSearchParams(window.location.search);
 const TEST = params.has('test');
+const POSTER = params.has('poster');
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canAnimate = typeof window.requestAnimationFrame === 'function' && !reduceMotion;
@@ -84,10 +85,10 @@ function updateA11y() {
 function updateUI() {
   const entering = state.phase === 'COLD_OPEN' || state.phase === 'NAME_ENTRY';
   const idle = state.phase === 'IDLE';
-  form.classList.toggle('hidden', !entering);
-  if (passItOn) passItOn.classList.toggle('hidden', !idle);
-  if (restartHint) restartHint.classList.toggle('hidden', !idle);
-  if (sharePanel && !idle) sharePanel.classList.add('hidden');
+  form.classList.toggle('hidden', !(entering && !POSTER));
+  if (passItOn) passItOn.classList.toggle('hidden', !(idle && !POSTER));
+  if (restartHint) restartHint.classList.toggle('hidden', !(idle && !POSTER));
+  if (sharePanel && (!idle || POSTER)) sharePanel.classList.add('hidden');
 }
 
 function draw() {
@@ -222,7 +223,19 @@ window.addEventListener('resize', resize);
 updateA11y();
 updateUI();
 draw();
-if (canAnimate) window.requestAnimationFrame(loop);
+
+if (POSTER) {
+  state.phase = 'IDLE';
+  state.name = '';
+  state.t = 10;
+  state.tree = seedTree('merry-christmas');
+  state.snow = seedSnow('merry-christmas');
+  updateA11y();
+  updateUI();
+  draw();
+} else if (canAnimate) {
+  window.requestAnimationFrame(loop);
+}
 
 if (TEST) {
   window.__card = {

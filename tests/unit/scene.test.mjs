@@ -59,3 +59,13 @@ test('very long names never enter the banner', () => {
   });
   assert.ok(!rowTexts(r.cells).join('\n').includes('a a a'));
 });
+
+test('poster greeting omits the name when none is given', () => {
+  const r = fakeRenderer();
+  drawScene(r, {
+    phase: 'GREETING', t: 8, tree, snow: [], name: '', sender: '', bannerUsed: false, effect: 0,
+  });
+  const text = rowTexts(r.cells).join('\n');
+  assert.ok(text.includes('Merry Christmas.'));
+  assert.ok(!text.includes('Merry Christmas,'));
+});

@@ -94,7 +94,8 @@ export function drawScene(renderer, state) {
   }
 
   if (phase === 'GREETING' || phase === 'IDLE') {
-    for (const line of wrapText(`Merry Christmas, ${name}.`, cols)) {
+    const greeting = name ? `Merry Christmas, ${name}.` : 'Merry Christmas.';
+    for (const line of wrapText(greeting, cols)) {
       if (textRow >= rows) break;
       drawRow(renderer, cols, textRow++, centre(line, cols), PALETTE.white, rows);
     }

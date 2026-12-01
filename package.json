@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "serve": "node scripts/serve.mjs",
+    "og": "node scripts/make-og.mjs",
     "test:unit": "node --test",
     "test:e2e": "playwright test"
   },
