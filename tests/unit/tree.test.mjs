@@ -29,3 +29,11 @@ test('different names grow different trees', () => {
   const b = generateTree({ cols: 80, rows: 40, rand: seededFrom('Ada') });
   assert.notDeepEqual(a.ornaments, b.ornaments);
 });
+
+test('tree leaves room for the greeting and footer below it', () => {
+  for (const rows of [20, 21, 33, 40, 47]) {
+    const t = generateTree({ cols: 80, rows, rand: seededFrom('Sam') });
+    const maxRow = Math.max(...[...t.cells].map((i) => Math.floor(i / 80)));
+    assert.ok(maxRow <= rows - 9, `rows=${rows} tree reached row ${maxRow}`);
+  }
+});

@@ -3,8 +3,7 @@ import { spacedName } from './name.js';
 import { senderLine } from './links.js';
 import { wrapText, centre } from './text.js';
 
-const SNOW_COLOURS = [PALETTE.snow, PALETTE.snowMid, PALETTE.snowFar];
-const ORNAMENT_COLOURS = [PALETTE.gold, PALETTE.red, PALETTE.blue, PALETTE.green];
+const SNOW_COLOURS = [PALETTE.snow, PALETTE.snowMid, PALETTE.snowFar];const ORNAMENT_COLOURS = [PALETTE.gold, PALETTE.red, PALETTE.blue, PALETTE.green];
 const LIT_PHASES = ['LIGHTS', 'STAR', 'BANNER', 'GREETING', 'IDLE'];
 
 function drawRow(renderer, cols, row, text, colour, rows) {
@@ -87,7 +86,7 @@ export function drawScene(renderer, state) {
 
   const treeRows = [...new Set([...tree.cells].map((index) => Math.floor(index / cols)))];
   const maxRow = treeRows.length ? Math.max(...treeRows) : Math.floor(rows / 2);
-  let textRow = Math.min(rows - 1, maxRow + 2);
+  let textRow = Math.max(0, Math.min(rows - 7, maxRow + 2));
 
   if (phase === 'BANNER' && bannerUsed) {
     drawRow(renderer, cols, textRow, centre(spacedName(name), cols), PALETTE.gold, rows);

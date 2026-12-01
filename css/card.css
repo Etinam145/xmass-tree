@@ -93,7 +93,7 @@ body {
   justify-items: center;
   padding: 1rem;
   border: 1px solid #2a3a5e;
-  background: rgba(5, 7, 13, 0.9);
+  background: #05070d;
 }
 
 #share-panel label {
@@ -144,6 +144,12 @@ body {
 
 .hidden {
   display: none !important;
+}
+
+@media (hover: none) {
+  #restart-hint {
+    display: none;
+  }
 }
 
 button:focus-visible,

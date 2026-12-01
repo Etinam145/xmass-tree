@@ -2,8 +2,9 @@ export const MIN_ORNAMENT_DISTANCE = 3;
 
 export function generateTree({ cols, rows, rand }) {
   const cells = new Set();
-  const height = Math.max(3, Math.floor(rows * 0.55));
-  const apexRow = Math.floor(rows * 0.28);
+  const apexRow = Math.max(1, Math.floor(rows * 0.22));
+  const maxHeight = Math.max(3, rows - 11 - apexRow);
+  const height = Math.max(3, Math.min(Math.floor(rows * 0.55), maxHeight));
   const baseHalf = Math.max(1, Math.floor(height * 0.42));
   const centre = Math.floor(cols / 2);
 
