@@ -1,7 +1,8 @@
 import { computeGrid } from './grid.js';
 import { seededFrom } from './rng.js';
 import { normalizeName, fitBanner } from './name.js';
-import { parseSender, senderLine } from './links.js';
+import { parseSender, senderLine, normalizeSender, buildShareUrl } from './links.js';
+import { shareOrCopy } from './share.js';
 import { generateTree } from './tree.js';
 import { createSnow, stepSnow } from './snow.js';
 import { phaseAt } from './timeline.js';
@@ -15,6 +16,10 @@ const input = document.getElementById('name-input');
 const a11y = document.getElementById('a11y');
 const passItOn = document.getElementById('pass-it-on');
 const restartHint = document.getElementById('restart-hint');
+const sharePanel = document.getElementById('share-panel');
+const shareName = document.getElementById('share-name');
+const shareButton = document.getElementById('share-button');
+const shareResult = document.getElementById('share-result');
 
 const params = new URLSearchParams(window.location.search);
 const TEST = params.has('test');
@@ -82,6 +87,7 @@ function updateUI() {
   form.classList.toggle('hidden', !entering);
   if (passItOn) passItOn.classList.toggle('hidden', !idle);
   if (restartHint) restartHint.classList.toggle('hidden', !idle);
+  if (sharePanel && !idle) sharePanel.classList.add('hidden');
 }
 
 function draw() {
@@ -168,6 +174,29 @@ form.addEventListener('submit', (event) => {
   event.preventDefault();
   startShow(input.value);
   input.blur();
+});
+
+passItOn?.addEventListener('click', () => {
+  const nowHidden = sharePanel.classList.toggle('hidden');
+  if (!nowHidden) shareName.focus();
+});
+
+shareButton?.addEventListener('click', async () => {
+  const url = buildShareUrl(window.location.href, normalizeSender(shareName.value));
+  const result = await shareOrCopy(url);
+  shareResult.textContent = '';
+  if (result === 'shared') {
+    shareResult.textContent = 'shared';
+  } else if (result === 'copied') {
+    shareResult.textContent = 'link copied';
+  } else {
+    const link = document.createElement('a');
+    link.href = url;
+    link.textContent = url;
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    shareResult.append(link);
+  }
 });
 
 canvas.addEventListener('pointerdown', (event) => {
