@@ -27,6 +27,8 @@ export function createRenderer(canvas, grid) {
   ctx.textBaseline = 'middle';
 
   return {
+    cols,
+    rows,
     ctx,
     clear() {
       ctx.fillStyle = PALETTE.bg;

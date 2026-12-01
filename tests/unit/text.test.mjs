@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { wrapText, centre } from '../../src/text.js';
+
+test('wrapText keeps short text on one line and wraps long text', () => {
+  assert.deepEqual(wrapText('Merry Christmas, Sam.', 40), ['Merry Christmas, Sam.']);
+  const lines = wrapText('one two three four five six', 10);
+  assert.ok(lines.length > 1);
+  for (const line of lines) assert.ok(line.length <= 10);
+});
+
+test('centre pads both sides to the width', () => {
+  assert.equal(centre('hi', 6), '  hi  ');
+  assert.equal(centre('toolong', 3), 'toolong');
+});
