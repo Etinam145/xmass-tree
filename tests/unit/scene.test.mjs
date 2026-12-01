@@ -69,3 +69,17 @@ test('poster greeting omits the name when none is given', () => {
   assert.ok(text.includes('Merry Christmas.'));
   assert.ok(!text.includes('Merry Christmas,'));
 });
+
+test('emoji in a greeting are drawn whole, never split into surrogates', () => {
+  const r = fakeRenderer();
+  drawScene(r, {
+    phase: 'GREETING', t: 8, tree, snow: [], name: 'Sam 😀', sender: 'Ada 🎄', bannerUsed: false, effect: 0,
+  });
+  for (const cell of r.cells) {
+    assert.ok(!/^[\uD800-\uDFFF]$/.test(cell.glyph), `split surrogate ${cell.glyph}`);
+    assert.notEqual(cell.glyph, '\uFFFD');
+  }
+  const text = r.cells.map((c) => c.glyph).join('');
+  assert.ok(text.includes('😀'));
+  assert.ok(text.includes('🎄'));
+});

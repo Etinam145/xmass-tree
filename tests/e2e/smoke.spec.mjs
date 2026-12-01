@@ -6,3 +6,13 @@ test('shell loads', async ({ page }) => {
   await expect(page.locator('#card')).toBeVisible();
   await expect(page.locator('#name-input')).toBeVisible();
 });
+
+test('the canvas is centred in the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await page.goto('/');
+  const box = await page.locator('#card').boundingBox();
+  expect(Math.abs(box.x + box.width / 2 - 600)).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.y + box.height / 2 - 350)).toBeLessThanOrEqual(2);
+  expect(box.width).toBeLessThanOrEqual(1200);
+  expect(box.height).toBeLessThanOrEqual(700);
+});

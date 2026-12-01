@@ -16,6 +16,8 @@ export function buildShareUrl(href, sender) {
   const url = new URL(href);
   const name = normalizeSender(sender);
   url.searchParams.delete('from');
+  url.searchParams.delete('test');
+  url.searchParams.delete('poster');
   if (name) url.searchParams.set('from', name);
   return url.toString();
 }

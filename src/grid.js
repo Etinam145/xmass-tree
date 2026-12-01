@@ -6,6 +6,6 @@ export function computeGrid(width, height, dpr) {
   const cols = clamp(Math.floor(width / TARGET_CELL_WIDTH), 40, 96);
   const cellWidth = width / cols;
   const cellHeight = cellWidth / 0.55;
-  const rows = clamp(Math.floor(height / cellHeight), 20, 200);
+  const rows = clamp(Math.floor(height / cellHeight), 16, 200);
   return { cols, rows, cellWidth, cellHeight, dpr: Math.min(dpr, 2) };
 }

@@ -21,6 +21,13 @@ test('share url sets, replaces, and drops from while keeping other params', () =
   assert.equal(buildShareUrl('https://x.test/card/?from=Ada', ''), 'https://x.test/card/');
 });
 
+test('share url strips debug and poster modes', () => {
+  assert.equal(
+    buildShareUrl('https://x.test/card/?test=1&poster=1&from=Ada&x=1', 'Sam'),
+    'https://x.test/card/?x=1&from=Sam',
+  );
+});
+
 test('sender line only appears with a name', () => {
   assert.equal(senderLine('Sam'), '— from Sam');
   assert.equal(senderLine(''), '');

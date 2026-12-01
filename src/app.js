@@ -20,6 +20,7 @@ const sharePanel = document.getElementById('share-panel');
 const shareName = document.getElementById('share-name');
 const shareButton = document.getElementById('share-button');
 const shareResult = document.getElementById('share-result');
+const typoGuard = document.getElementById('typo-guard');
 
 const params = new URLSearchParams(window.location.search);
 const TEST = params.has('test');
@@ -95,17 +96,39 @@ function draw() {
   drawScene(renderer, state);
 }
 
+let lastSyncedKey = '';
+function syncChrome(force = false) {
+  const key = `${state.phase}|${state.name}|${state.sender}`;
+  if (!force && key === lastSyncedKey) return;
+  lastSyncedKey = key;
+  updateA11y();
+  updateUI();
+}
+
+let typoGuardTimer = 0;
+function showTypoGuard() {
+  if (!typoGuard) return;
+  typoGuard.classList.remove('hidden');
+  window.clearTimeout(typoGuardTimer);
+  typoGuardTimer = window.setTimeout(() => typoGuard.classList.add('hidden'), 1500);
+}
+
+function hideTypoGuard() {
+  if (!typoGuard) return;
+  window.clearTimeout(typoGuardTimer);
+  typoGuard.classList.add('hidden');
+}
+
 function advance(seconds) {
   if (seconds > 0) {
     state.t += seconds;
     if (state.phase !== 'COLD_OPEN' && state.phase !== 'NAME_ENTRY') {
       state.phase = phaseAt(state.t);
     }
-    stepSnow(state.snow, seconds, grid.cols, grid.rows);
+    stepSnow(state.snow, seconds * (state.effect > 0 ? 2.2 : 1), grid.cols, grid.rows);
     if (state.effect > 0) state.effect = Math.max(0, state.effect - seconds);
   }
-  updateA11y();
-  updateUI();
+  syncChrome();
   draw();
 }
 
@@ -116,8 +139,8 @@ function startShow(raw) {
   state.bannerUsed = fitBanner(state.name, grid.cols);
   state.t = canAnimate ? 0 : 10;
   state.phase = canAnimate ? 'DISSOLVE' : 'IDLE';
-  updateA11y();
-  updateUI();
+  syncChrome(true);
+  showTypoGuard();
   draw();
   audio.start();
 }
@@ -130,8 +153,8 @@ function restart() {
   state.bannerUsed = false;
   state.effect = 0;
   input.value = '';
-  updateA11y();
-  updateUI();
+  hideTypoGuard();
+  syncChrome(true);
   draw();
   input.focus();
 }
@@ -213,15 +236,19 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 
 window.addEventListener('keydown', (event) => {
+  if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) {
+    return;
+  }
   if ((event.key === 'r' || event.key === 'R') && state.phase === 'IDLE') {
     restart();
   }
 });
 
+typoGuard?.addEventListener('click', restart);
+
 window.addEventListener('resize', resize);
 
-updateA11y();
-updateUI();
+syncChrome(true);
 draw();
 
 if (POSTER) {
@@ -230,8 +257,7 @@ if (POSTER) {
   state.t = 10;
   state.tree = seedTree('merry-christmas');
   state.snow = seedSnow('merry-christmas');
-  updateA11y();
-  updateUI();
+  syncChrome(true);
   draw();
 } else if (canAnimate) {
   window.requestAnimationFrame(loop);

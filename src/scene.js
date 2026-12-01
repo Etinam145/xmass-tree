@@ -8,7 +8,8 @@ const LIT_PHASES = ['LIGHTS', 'STAR', 'BANNER', 'GREETING', 'IDLE'];
 
 function drawRow(renderer, cols, row, text, colour, rows) {
   if (row < 0 || row >= rows) return;
-  const padded = text.length >= cols ? text.slice(0, cols) : text.padEnd(cols, ' ');
+  const chars = Array.from(text);
+  const padded = chars.length >= cols ? chars.slice(0, cols) : [...chars, ...Array(cols - chars.length).fill(' ')];
   for (let col = 0; col < cols; col++) {
     renderer.cell(col, row, padded[col], colour);
   }
@@ -69,7 +70,8 @@ export function drawScene(renderer, state) {
         ornament.col,
         ornament.row,
         'o',
-        ORNAMENT_COLOURS[index % ORNAMENT_COLOURS.length],
+        effect > 0 ? PALETTE.white : ORNAMENT_COLOURS[index % ORNAMENT_COLOURS.length],
+        effect > 0 ? 1 : 0.9,
       );
     });
   }

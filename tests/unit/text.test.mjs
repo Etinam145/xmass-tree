@@ -13,3 +13,8 @@ test('centre pads both sides to the width', () => {
   assert.equal(centre('hi', 6), '  hi  ');
   assert.equal(centre('toolong', 3), 'toolong');
 });
+
+test('centre counts code points, not UTF-16 units', () => {
+  assert.equal(centre('😀', 3), ' 😀 ');
+  assert.equal(centre('😀😀', 4), ' 😀😀 ');
+});

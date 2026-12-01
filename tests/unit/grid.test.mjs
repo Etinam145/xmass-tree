@@ -10,3 +10,11 @@ test('columns clamp to 40..96 and cells are 0.55 as tall as wide', () => {
   assert.ok(Math.abs(g.cellHeight - g.cellWidth / 0.55) < 1e-9);
   assert.equal(g.rows, Math.floor(600 / g.cellHeight));
 });
+
+test('the canvas never exceeds the viewport', () => {
+  for (const [width, height] of [[1920, 600], [2560, 1080], [844, 390], [360, 640]]) {
+    const g = computeGrid(width, height, 1);
+    assert.ok(g.cols * g.cellWidth <= width + 1e-9, `${width}x${height} width overflow`);
+    assert.ok(g.rows * g.cellHeight <= height + 1e-9, `${width}x${height} height overflow`);
+  }
+});

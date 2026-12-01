@@ -4,9 +4,11 @@ export function wrapText(text, width) {
   const lines = [];
   let line = '';
   for (const word of words) {
+    const lineLength = Array.from(line).length;
+    const wordLength = Array.from(word).length;
     if (!line) {
       line = word;
-    } else if (line.length + 1 + word.length <= width) {
+    } else if (lineLength + 1 + wordLength <= width) {
       line += ` ${word}`;
     } else {
       lines.push(line);
@@ -18,9 +20,9 @@ export function wrapText(text, width) {
 }
 
 export function centre(text, width) {
-  const value = String(text);
-  if (value.length >= width) return value;
-  const left = Math.floor((width - value.length) / 2);
-  const right = width - value.length - left;
-  return `${' '.repeat(left)}${value}${' '.repeat(right)}`;
+  const chars = Array.from(String(text));
+  if (chars.length >= width) return chars.join('');
+  const left = Math.floor((width - chars.length) / 2);
+  const right = width - chars.length - left;
+  return `${' '.repeat(left)}${chars.join('')}${' '.repeat(right)}`;
 }

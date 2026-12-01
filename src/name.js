@@ -14,6 +14,9 @@ export function spacedName(name) {
 }
 
 export function fitBanner(name, cols) {
-  const chars = Array.from(name).length;
-  return chars <= MAX_NAME_LENGTH && 2 * chars - 1 <= cols - 4;
+  const chars = Array.from(name);
+  const singleCell = chars.every(
+    (ch) => ch.codePointAt(0) <= 0xffff && !/[\p{M}\p{Extended_Pictographic}]/u.test(ch),
+  );
+  return singleCell && chars.length <= MAX_NAME_LENGTH && 2 * chars.length - 1 <= cols - 4;
 }

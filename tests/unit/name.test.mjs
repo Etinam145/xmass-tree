@@ -25,5 +25,6 @@ test('spacedName letter-spaces glyphs', () => {
 test('banner fits short names and rejects wide ones', () => {
   assert.equal(fitBanner('Sam', 40), true);
   assert.equal(fitBanner('a'.repeat(24), 40), false);
-  assert.equal(fitBanner('😀😀😀', 40), true);
+  assert.equal(fitBanner('😀😀😀', 40), false);
+  assert.equal(fitBanner('Jose\u0301', 40), false);
 });

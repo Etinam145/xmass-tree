@@ -8,6 +8,17 @@ test('R restarts name entry from idle', async ({ page }) => {
   expect(await page.evaluate(() => window.__card.phase())).toBe('NAME_ENTRY');
 });
 
+test('typing an R in the share name keeps the panel open', async ({ page }) => {
+  await page.goto('/?test=1');
+  await page.evaluate(() => window.__card.submit('Sam'));
+  await page.evaluate(() => window.__card.advance(12));
+  await page.click('#pass-it-on');
+  await page.fill('#share-name', '');
+  await page.type('#share-name', 'Robert');
+  expect(await page.evaluate(() => window.__card.phase())).toBe('IDLE');
+  await expect(page.locator('#share-name')).toHaveValue('Robert');
+});
+
 test('tapping the star triggers the easter egg', async ({ page }) => {
   await page.goto('/?test=1');
   await page.evaluate(() => window.__card.submit('Sam'));
