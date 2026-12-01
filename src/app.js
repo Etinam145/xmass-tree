@@ -13,9 +13,14 @@ const canvas = document.getElementById('card');
 const form = document.getElementById('name-form');
 const input = document.getElementById('name-input');
 const a11y = document.getElementById('a11y');
+const passItOn = document.getElementById('pass-it-on');
+const restartHint = document.getElementById('restart-hint');
 
 const params = new URLSearchParams(window.location.search);
 const TEST = params.has('test');
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canAnimate = typeof window.requestAnimationFrame === 'function' && !reduceMotion;
 
 const audio = createAudio();
 
@@ -28,6 +33,7 @@ const state = {
   snow: [],
   bannerUsed: false,
   effect: 0,
+  frames: 0,
 };
 
 let grid = computeGrid(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
@@ -72,7 +78,10 @@ function updateA11y() {
 
 function updateUI() {
   const entering = state.phase === 'COLD_OPEN' || state.phase === 'NAME_ENTRY';
+  const idle = state.phase === 'IDLE';
   form.classList.toggle('hidden', !entering);
+  if (passItOn) passItOn.classList.toggle('hidden', !idle);
+  if (restartHint) restartHint.classList.toggle('hidden', !idle);
 }
 
 function draw() {
@@ -95,15 +104,41 @@ function advance(seconds) {
 
 function startShow(raw) {
   state.name = normalizeName(raw);
-  state.t = 0;
-  state.phase = 'DISSOLVE';
   state.tree = seedTree(state.name);
   state.snow = seedSnow(`${state.name}:snow`);
   state.bannerUsed = fitBanner(state.name, grid.cols);
+  state.t = canAnimate ? 0 : 10;
+  state.phase = canAnimate ? 'DISSOLVE' : 'IDLE';
   updateA11y();
   updateUI();
   draw();
   audio.start();
+}
+
+function restart() {
+  state.phase = 'NAME_ENTRY';
+  state.t = 0;
+  state.tree = emptyTree();
+  state.snow = seedSnow('merry-christmas');
+  state.bannerUsed = false;
+  state.effect = 0;
+  input.value = '';
+  updateA11y();
+  updateUI();
+  draw();
+  input.focus();
+}
+
+function starPoint() {
+  const rect = canvas.getBoundingClientRect();
+  const width = grid.cols * grid.cellWidth;
+  const height = grid.rows * grid.cellHeight;
+  const scaleX = width ? rect.width / width : 1;
+  const scaleY = height ? rect.height / height : 1;
+  return {
+    x: rect.left + (state.tree.star.col + 0.5) * grid.cellWidth * scaleX,
+    y: rect.top + (state.tree.star.row + 0.5) * grid.cellHeight * scaleY,
+  };
 }
 
 function resize() {
@@ -124,6 +159,7 @@ function resize() {
 function loop(now) {
   const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
   lastTime = now;
+  state.frames += 1;
   advance(dt);
   window.requestAnimationFrame(loop);
 }
@@ -134,12 +170,30 @@ form.addEventListener('submit', (event) => {
   input.blur();
 });
 
+canvas.addEventListener('pointerdown', (event) => {
+  const star = starPoint();
+  const reach = Math.max(grid.cellWidth, grid.cellHeight);
+  if (Math.hypot(event.clientX - star.x, event.clientY - star.y) <= reach) {
+    state.effect = 1.5;
+  }
+  for (const flake of state.snow) {
+    flake.x += (Math.random() - 0.5) * 2;
+  }
+  draw();
+});
+
+window.addEventListener('keydown', (event) => {
+  if ((event.key === 'r' || event.key === 'R') && state.phase === 'IDLE') {
+    restart();
+  }
+});
+
 window.addEventListener('resize', resize);
 
 updateA11y();
 updateUI();
 draw();
-window.requestAnimationFrame(loop);
+if (canAnimate) window.requestAnimationFrame(loop);
 
 if (TEST) {
   window.__card = {
@@ -147,8 +201,13 @@ if (TEST) {
     name: () => state.name,
     sender: () => state.sender,
     bannerUsed: () => state.bannerUsed,
+    effect: () => state.effect,
+    frames: () => state.frames,
+    isStatic: () => !canAnimate,
     submit: (value) => startShow(value),
     advance: (seconds) => advance(seconds),
+    restart: () => restart(),
+    starPoint: () => starPoint(),
     ariaText: () => a11y.textContent,
   };
 }
