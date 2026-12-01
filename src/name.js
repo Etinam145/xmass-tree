@@ -12,3 +12,8 @@ export function normalizeName(raw) {
 export function spacedName(name) {
   return Array.from(name).join(' ');
 }
+
+export function fitBanner(name, cols) {
+  const chars = Array.from(name).length;
+  return chars <= MAX_NAME_LENGTH && 2 * chars - 1 <= cols - 4;
+}
