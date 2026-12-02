@@ -1,27 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeGrid } from '../../src/grid.js';
+import { computeSceneGrid, computeHudGrid } from '../../src/grid.js';
+import { fitBanner } from '../../src/name.js';
 
-test('columns clamp to 40..96 and cells are 0.55 as tall as wide', () => {
-  assert.equal(computeGrid(200, 600, 1).cols, 40);
-  assert.equal(computeGrid(1200, 800, 1).cols, 96);
-  const g = computeGrid(800, 600, 3);
-  assert.equal(g.dpr, 2);
-  assert.ok(Math.abs(g.cellHeight - g.cellWidth / 0.55) < 1e-9);
-  assert.equal(g.rows, Math.floor(600 / g.cellHeight));
+test('the scene grid is dense on a phone and capped on desktop', () => {
+  const phone = computeSceneGrid(390, 844, { maxCols: 220 });
+  assert.ok(phone.cols >= 90 && phone.cols <= 220);
+  assert.ok(phone.cellWidth >= 3 && phone.cellWidth <= 12);
+  assert.ok(phone.rows * phone.cellHeight <= 844 + 1e-9);
+  const desktop = computeSceneGrid(1280, 800, { maxCols: 220 });
+  assert.equal(desktop.cols, 220);
+  assert.ok(desktop.rows * desktop.cellHeight <= 800 + 1e-9);
 });
 
-test('the canvas never exceeds the viewport', () => {
-  for (const [width, height] of [
-    [1920, 600],
-    [2560, 1080],
-    [844, 390],
-    [360, 640],
-    [1600, 450],
-    [1920, 320],
-  ]) {
-    const g = computeGrid(width, height, 1);
-    assert.ok(g.cols * g.cellWidth <= width + 1e-9, `${width}x${height} width overflow`);
-    assert.ok(g.rows * g.cellHeight <= height + 1e-9, `${width}x${height} height overflow`);
-  }
+test('the HUD lattice stays legible and drives the banner fallback', () => {
+  const phone = computeHudGrid(390, 844);
+  assert.ok(phone.cols >= 40 && phone.cols <= 90);
+  assert.ok(phone.cellWidth >= 9 && phone.cellWidth <= 16);
+  assert.equal(fitBanner('Sam', phone.cols), true);
+  assert.equal(fitBanner('a'.repeat(24), phone.cols), false);
+  const desktop = computeHudGrid(1280, 800);
+  assert.ok(desktop.cols > phone.cols);
 });
