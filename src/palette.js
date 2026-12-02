@@ -1,0 +1,16 @@
+export const NAVY = [0.012, 0.02, 0.045];
+export const SKY_TOP = [0.01, 0.016, 0.045];
+export const SKY_HORIZON = [0.05, 0.09, 0.18];
+export const STAR = [0.86, 0.92, 1.0];
+export const GOLD = [1.0, 0.76, 0.32];
+export const WARM_WHITE = [1.0, 0.96, 0.86];
+export const SNOW_BLUE = [0.66, 0.84, 1.0];
+export const MINT = [0.42, 0.94, 0.62];
+export const AURORA_GREEN = [0.28, 1.0, 0.6];
+export const AURORA_TEAL = [0.2, 0.82, 0.9];
+export const MOUNTAIN = [0.1, 0.16, 0.3];
+export const MOUNTAIN_LIT = [0.32, 0.44, 0.62];
+export const SNOW = [0.78, 0.86, 0.98];
+export const BULB_RED = [1.0, 0.28, 0.24];
+export const BULB_GOLD = [1.0, 0.78, 0.34];
+export const BULB_ICE = [0.55, 0.85, 1.0];

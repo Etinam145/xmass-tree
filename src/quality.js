@@ -47,7 +47,7 @@ export function selectTier({
 } = {}) {
   if (!webgl2) return 'low';
   const mobile = Math.min(width, height) < 600;
-  const weak = hardwareConcurrency <= 4 || deviceMemory <= 4;
+  const weak = hardwareConcurrency < 4 || deviceMemory < 4;
   if (weak) return 'low';
   if (mobile) return 'medium';
   if (dpr > 2 || width * height > 2_500_000) return 'medium';

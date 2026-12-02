@@ -1,16 +1,13 @@
-import { computeGrid } from './grid.js';
-import { seededFrom } from './rng.js';
+import { computeHudGrid } from './grid.js';
 import { normalizeName, fitBanner } from './name.js';
 import { parseSender, senderLine, normalizeSender, buildShareUrl } from './links.js';
 import { shareOrCopy } from './share.js';
-import { generateTree } from './tree.js';
-import { createSnow, stepSnow } from './snow.js';
-import { phaseAt } from './timeline.js';
-import { drawScene } from './scene.js';
-import { createRenderer } from './renderer.js';
+import { phaseAt, tracksAt, SHOW } from './timeline.js';
+import { layoutHud, drawHud } from './hud.js';
 import { createAudio } from './audio.js';
 
 const canvas = document.getElementById('card');
+const hudCanvas = document.getElementById('hud');
 const form = document.getElementById('name-form');
 const input = document.getElementById('name-input');
 const a11y = document.getElementById('a11y');
@@ -27,51 +24,48 @@ const TEST = params.has('test');
 const POSTER = params.has('poster');
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const canAnimate = typeof window.requestAnimationFrame === 'function' && !reduceMotion;
+const canAnimate =
+  typeof window.requestAnimationFrame === 'function' && !reduceMotion && !POSTER;
 
 const audio = createAudio();
+const hudCtx = hudCanvas ? hudCanvas.getContext('2d') : null;
 
 const state = {
   phase: 'COLD_OPEN',
   t: 0,
+  clock: 0,
   name: 'friend',
   sender: parseSender(window.location.search),
-  tree: null,
-  snow: [],
   bannerUsed: false,
   effect: 0,
   frames: 0,
+  started: false,
+  static: !canAnimate,
+  fallback: false,
 };
 
-let grid = computeGrid(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
-let renderer = createRenderer(canvas, grid);
-let lastTime = 0;
+let world = null;
+let hudGrid = computeHudGrid(
+  window.innerWidth,
+  window.innerHeight,
+  { dpr: window.devicePixelRatio || 1 },
+);
 
-function emptyTree() {
-  return { cells: new Set(), ornaments: [], star: { col: Math.floor(grid.cols / 2), row: 0 } };
+function sizeHudCanvas() {
+  if (!hudCanvas) return;
+  const dpr = hudGrid.dpr;
+  hudCanvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+  hudCanvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
 }
-
-function seedSnow(seed) {
-  const count = Math.max(24, Math.floor((grid.cols * grid.rows) / 30));
-  return createSnow(seededFrom(seed), count, grid.cols, grid.rows);
-}
-
-function seedTree(seed) {
-  return generateTree({ cols: grid.cols, rows: grid.rows, rand: seededFrom(seed) });
-}
-
-state.tree = emptyTree();
-state.snow = seedSnow('merry-christmas');
 
 function greeting() {
-  return `Merry Christmas, ${state.name}.`;
+  return state.name ? `Merry Christmas, ${state.name}.` : 'Merry Christmas.';
 }
 
 let lastA11yText = '';
-
 function updateA11y() {
   let text;
-  if (state.phase === 'COLD_OPEN' || state.phase === 'NAME_ENTRY') {
+  if (!state.started) {
     text = 'A small animated Christmas card. Type your name to begin.';
   } else if (state.phase === 'GREETING' || state.phase === 'IDLE') {
     text = greeting();
@@ -89,25 +83,56 @@ function updateA11y() {
 }
 
 function updateUI() {
-  const entering = state.phase === 'COLD_OPEN' || state.phase === 'NAME_ENTRY';
-  const idle = state.phase === 'IDLE';
-  form.classList.toggle('hidden', !(entering && !POSTER));
+  const idle = state.started && state.phase === 'IDLE';
+  form.classList.toggle('hidden', state.started || POSTER);
   if (passItOn) passItOn.classList.toggle('hidden', !(idle && !POSTER));
-  if (restartHint) restartHint.classList.toggle('hidden', !(idle && !POSTER));
+  if (restartHint) restartHint.classList.toggle('hidden', !(idle && !POSTER && canAnimate));
   if (sharePanel && (!idle || POSTER)) sharePanel.classList.add('hidden');
-}
-
-function draw() {
-  drawScene(renderer, state);
 }
 
 let lastSyncedKey = '';
 function syncChrome(force = false) {
-  const key = `${state.phase}|${state.name}|${state.sender}`;
+  const key = `${state.phase}|${state.name}|${state.sender}|${state.started}`;
   if (!force && key === lastSyncedKey) return;
   lastSyncedKey = key;
   updateA11y();
   updateUI();
+}
+
+function drawFrame() {
+  if (!world) return;
+  const t = state.started ? state.t : 0;
+  const tracks = tracksAt(t);
+  world.update(t, tracks, { clock: state.clock, effect: state.effect });
+  world.render();
+
+  if (hudCtx) {
+    const showGreeting =
+      state.started && (state.phase === 'GREETING' || state.phase === 'IDLE');
+    const bannerAlpha = state.started && state.phase === 'BANNER' ? tracks.banner : 0;
+    const layout = layoutHud({
+      name: state.started ? state.name : '',
+      sender: state.sender,
+      bannerUsed: state.bannerUsed,
+      bannerAlpha,
+      greetingAlpha: showGreeting ? Math.max(tracks.greeting, state.phase === 'IDLE' ? 1 : 0) : 0,
+      hud: hudGrid,
+    });
+    drawHud(hudCtx, layout, hudGrid);
+  }
+}
+
+function advance(seconds) {
+  if (seconds > 0) {
+    state.clock += seconds;
+    if (state.started) {
+      state.t += seconds;
+      state.phase = phaseAt(state.t);
+    }
+    if (state.effect > 0) state.effect = Math.max(0, state.effect - seconds);
+  }
+  syncChrome();
+  drawFrame();
 }
 
 let typoGuardTimer = 0;
@@ -124,79 +149,100 @@ function hideTypoGuard() {
   typoGuard.classList.add('hidden');
 }
 
-function advance(seconds) {
-  if (seconds > 0) {
-    state.t += seconds;
-    if (state.phase !== 'COLD_OPEN' && state.phase !== 'NAME_ENTRY') {
-      state.phase = phaseAt(state.t);
-    }
-    stepSnow(state.snow, seconds * (state.effect > 0 ? 2.2 : 1), grid.cols, grid.rows);
-    if (state.effect > 0) state.effect = Math.max(0, state.effect - seconds);
-  }
-  syncChrome();
-  draw();
-}
-
 function startShow(raw) {
   state.name = normalizeName(raw);
-  state.tree = seedTree(state.name);
-  state.snow = seedSnow(`${state.name}:snow`);
-  state.bannerUsed = fitBanner(state.name, grid.cols);
-  state.t = canAnimate ? 0 : 10;
+  state.bannerUsed = fitBanner(state.name, hudGrid.cols);
+  state.started = true;
+  state.t = canAnimate ? 0 : 18;
   state.phase = canAnimate ? 'DISSOLVE' : 'IDLE';
+  state.clock = 0;
+  world?.setSeed(state.name);
   syncChrome(true);
+  drawFrame();
   showTypoGuard();
-  draw();
   audio.start();
 }
 
 function restart() {
-  state.phase = 'NAME_ENTRY';
+  state.started = false;
+  state.phase = 'COLD_OPEN';
   state.t = 0;
-  state.tree = emptyTree();
-  state.snow = seedSnow('merry-christmas');
+  state.name = 'friend';
   state.bannerUsed = false;
   state.effect = 0;
-  input.value = '';
+  if (input) input.value = '';
+  world?.setSeed('merry-christmas');
   hideTypoGuard();
   syncChrome(true);
-  draw();
-  input.focus();
+  drawFrame();
+  input?.focus();
+}
+
+function skip() {
+  if (!state.started) return;
+  state.t = SHOW.greetingStart;
+  state.phase = phaseAt(state.t);
+  syncChrome(true);
+  drawFrame();
 }
 
 function starPoint() {
-  const rect = canvas.getBoundingClientRect();
-  const width = grid.cols * grid.cellWidth;
-  const height = grid.rows * grid.cellHeight;
-  const scaleX = width ? rect.width / width : 1;
-  const scaleY = height ? rect.height / height : 1;
-  return {
-    x: rect.left + (state.tree.star.col + 0.5) * grid.cellWidth * scaleX,
-    y: rect.top + (state.tree.star.row + 0.5) * grid.cellHeight * scaleY,
-  };
+  if (world) {
+    const point = world.starScreenPoint();
+    return { x: point.x, y: point.y };
+  }
+  return { x: window.innerWidth / 2, y: window.innerHeight * 0.22 };
 }
 
 function resize() {
-  grid = computeGrid(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
-  renderer = createRenderer(canvas, grid);
-  const entering = state.phase === 'COLD_OPEN' || state.phase === 'NAME_ENTRY';
-  if (entering) {
-    state.tree = emptyTree();
-    state.snow = seedSnow('merry-christmas');
-  } else {
-    state.tree = seedTree(state.name);
-    state.snow = seedSnow(`${state.name}:snow`);
-    state.bannerUsed = fitBanner(state.name, grid.cols);
+  hudGrid = computeHudGrid(
+    window.innerWidth,
+    window.innerHeight,
+    { dpr: window.devicePixelRatio || 1 },
+  );
+  sizeHudCanvas();
+  if (world) {
+    world.resize(
+      window.innerWidth,
+      window.innerHeight,
+      window.devicePixelRatio || 1,
+    );
   }
-  draw();
+  drawFrame();
 }
 
-function loop(now) {
-  const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
-  lastTime = now;
-  state.frames += 1;
-  advance(dt);
-  window.requestAnimationFrame(loop);
+async function boot() {
+  try {
+    const { createWorld } = await import('./world/index.js');
+    world = await createWorld({
+      canvas,
+      hudCanvas,
+      reducedMotion: reduceMotion,
+      testMode: TEST,
+    });
+    if (!world) throw new Error('world unavailable');
+    if (POSTER) {
+      state.started = true;
+      state.name = '';
+      state.t = 18;
+      state.phase = 'IDLE';
+      state.static = true;
+    } else if (reduceMotion) {
+      state.started = true;
+      state.name = '';
+      state.t = 18;
+      state.phase = 'IDLE';
+      state.static = true;
+    }
+    syncChrome(true);
+    drawFrame();
+    return true;
+  } catch (error) {
+    console.error('card boot failed', error);
+    state.fallback = true;
+    state.static = true;
+    return false;
+  }
 }
 
 form.addEventListener('submit', (event) => {
@@ -230,57 +276,71 @@ shareButton?.addEventListener('click', async () => {
 
 canvas.addEventListener('pointerdown', (event) => {
   const star = starPoint();
-  const reach = Math.max(grid.cellWidth, grid.cellHeight);
+  const reach = Math.max(24, hudGrid.cellWidth * 1.5);
   if (Math.hypot(event.clientX - star.x, event.clientY - star.y) <= reach) {
     state.effect = 1.5;
+    world?.setEasterEgg(1500);
   }
-  for (const flake of state.snow) {
-    flake.x += (Math.random() - 0.5) * 2;
-  }
-  draw();
+  drawFrame();
 });
 
 window.addEventListener('keydown', (event) => {
-  if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) {
+  if (
+    event.target instanceof Element &&
+    event.target.closest('input, textarea, select, [contenteditable]')
+  ) {
     return;
   }
-  if ((event.key === 'r' || event.key === 'R') && state.phase === 'IDLE') {
+  if ((event.key === 'r' || event.key === 'R') && state.started && state.phase === 'IDLE') {
     restart();
   }
 });
 
 typoGuard?.addEventListener('click', restart);
-
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', resize);
 
-syncChrome(true);
-draw();
-
-if (POSTER) {
-  state.phase = 'IDLE';
-  state.name = '';
-  state.t = 10;
-  state.tree = seedTree('merry-christmas');
-  state.snow = seedSnow('merry-christmas');
-  syncChrome(true);
-  draw();
-} else if (canAnimate) {
+function loop(now) {
+  const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
+  lastTime = now;
+  state.frames += 1;
+  advance(dt);
   window.requestAnimationFrame(loop);
 }
 
+let lastTime = 0;
+
+sizeHudCanvas();
+syncChrome(true);
+
+const ready = boot();
+
 if (TEST) {
   window.__card = {
+    ready,
     phase: () => state.phase,
     name: () => state.name,
     sender: () => state.sender,
     bannerUsed: () => state.bannerUsed,
     effect: () => state.effect,
     frames: () => state.frames,
-    isStatic: () => !canAnimate,
-    submit: (value) => startShow(value),
+    isStatic: () => state.static || !canAnimate,
+    quality: () => world?.tier ?? null,
+    tracks: () => tracksAt(state.started ? state.t : 0),
+    submit: async (value) => {
+      await ready;
+      startShow(value);
+    },
+    submitEarly: (value) => startShow(value),
     advance: (seconds) => advance(seconds),
+    skip: () => skip(),
     restart: () => restart(),
     starPoint: () => starPoint(),
+    sample: () => (world ? world.sample() : { mean: 0, variance: 0 }),
     ariaText: () => a11y.textContent,
   };
+}
+
+if (canAnimate) {
+  window.requestAnimationFrame(loop);
 }

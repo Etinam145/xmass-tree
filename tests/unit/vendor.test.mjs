@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 
 test('three and the font are vendored with licences', () => {
   assert.ok(existsSync('vendor/three/three.module.js'));
+  assert.ok(existsSync('vendor/three/three.core.js'));
   assert.ok(existsSync('vendor/three/LICENSE'));
   assert.ok(existsSync('vendor/fonts/ibm-plex-mono-latin-500-normal.woff2'));
   assert.ok(existsSync('vendor/fonts/OFL.txt'));
