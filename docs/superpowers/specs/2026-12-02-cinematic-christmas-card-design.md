@@ -1,7 +1,7 @@
 # Cinematic ASCII Christmas Card — Design
 
 **Date:** 2026-12-02
-**Status:** Draft for partner approval
+**Status:** Approved 2026-12-02
 **Owner:** partner (gift-giver); builder: implementation agent
 **Supersedes:** the rendering and show sections of `2026-12-01-christmas-card-design.md`; every product decision in that document still stands unless this one changes it explicitly.
 
