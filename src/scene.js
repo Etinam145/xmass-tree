@@ -1,17 +1,21 @@
 import { PALETTE } from './renderer.js';
 import { spacedName } from './name.js';
 import { senderLine } from './links.js';
-import { wrapText, centre } from './text.js';
+import { wrapText, centre, isWide } from './text.js';
 
-const SNOW_COLOURS = [PALETTE.snow, PALETTE.snowMid, PALETTE.snowFar];const ORNAMENT_COLOURS = [PALETTE.gold, PALETTE.red, PALETTE.blue, PALETTE.green];
+const SNOW_COLOURS = [PALETTE.snow, PALETTE.snowMid, PALETTE.snowFar];
+const ORNAMENT_COLOURS = [PALETTE.gold, PALETTE.red, PALETTE.blue, PALETTE.green];
 const LIT_PHASES = ['LIGHTS', 'STAR', 'BANNER', 'GREETING', 'IDLE'];
 
 function drawRow(renderer, cols, row, text, colour, rows) {
   if (row < 0 || row >= rows) return;
-  const chars = Array.from(text);
-  const padded = chars.length >= cols ? chars.slice(0, cols) : [...chars, ...Array(cols - chars.length).fill(' ')];
-  for (let col = 0; col < cols; col++) {
-    renderer.cell(col, row, padded[col], colour);
+  let col = 0;
+  for (const ch of Array.from(text)) {
+    if (col >= cols) break;
+    const width = isWide(ch) ? 2 : 1;
+    if (col + width > cols) break;
+    renderer.cell(col, row, ch, colour);
+    col += width;
   }
 }
 

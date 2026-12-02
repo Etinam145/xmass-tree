@@ -6,6 +6,7 @@ test('trims, collapses, strips control chars, preserves case', () => {
   assert.equal(normalizeName('  Sam  '), 'Sam');
   assert.equal(normalizeName('Mary   Jane'), 'Mary Jane');
   assert.equal(normalizeName('A\u0000B\u001fC'), 'ABC');
+  assert.equal(normalizeName('Jose\u0301'), 'José');
 });
 
 test('empty or whitespace falls back to friend', () => {
@@ -27,4 +28,5 @@ test('banner fits short names and rejects wide ones', () => {
   assert.equal(fitBanner('a'.repeat(24), 40), false);
   assert.equal(fitBanner('😀😀😀', 40), false);
   assert.equal(fitBanner('Jose\u0301', 40), false);
+  assert.equal(fitBanner('名字名字', 40), false);
 });

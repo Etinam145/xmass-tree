@@ -6,6 +6,7 @@ test('normalizeSender trims, caps, and returns blank when empty', () => {
   assert.equal(normalizeSender('  Ada  '), 'Ada');
   assert.equal(normalizeSender('   '), '');
   assert.equal(normalizeSender('a'.repeat(50)), 'a'.repeat(24));
+  assert.equal(normalizeSender('Jose\u0301'), 'José');
 });
 
 test('parses, decodes, and caps the sender', () => {

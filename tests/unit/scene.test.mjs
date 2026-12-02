@@ -83,3 +83,17 @@ test('emoji in a greeting are drawn whole, never split into surrogates', () => {
   assert.ok(text.includes('😀'));
   assert.ok(text.includes('🎄'));
 });
+
+test('wide glyphs occupy two cells and never share the second cell', () => {
+  const r = fakeRenderer();
+  drawScene(r, {
+    phase: 'GREETING', t: 8, tree, snow: [], name: '名字', sender: '', bannerUsed: false, effect: 0,
+  });
+  const first = r.cells.find((c) => c.glyph === '名');
+  assert.ok(first, 'CJK glyph was not drawn');
+  const clash = r.cells.some((c) => c.row === first.row && c.col === first.col + 1);
+  assert.equal(clash, false);
+  const second = r.cells.find((c) => c.glyph === '字');
+  assert.ok(second);
+  assert.equal(second.col, first.col + 2);
+});

@@ -28,6 +28,11 @@ test('the typo guard offers an edit and then fades', async ({ page }) => {
   await expect(page.locator('#typo-guard')).toBeVisible();
   await page.click('#typo-guard');
   expect(await page.evaluate(() => window.__card.phase())).toBe('NAME_ENTRY');
+
+  await page.evaluate(() => window.__card.submit('Sam'));
+  await expect(page.locator('#typo-guard')).toBeVisible();
+  await page.waitForTimeout(1700);
+  await expect(page.locator('#typo-guard')).toBeHidden();
 });
 
 test('the live region only changes on phase changes, not every frame', async ({ page }) => {
@@ -45,5 +50,5 @@ test('the live region only changes on phase changes, not every frame', async ({ 
     observer.disconnect();
     return count;
   });
-  expect(mutations).toBeLessThanOrEqual(8);
+  expect(mutations).toBeLessThanOrEqual(3);
 });

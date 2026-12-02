@@ -8,11 +8,13 @@ test('shell loads', async ({ page }) => {
 });
 
 test('the canvas is centred in the viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 1200, height: 700 });
-  await page.goto('/');
-  const box = await page.locator('#card').boundingBox();
-  expect(Math.abs(box.x + box.width / 2 - 600)).toBeLessThanOrEqual(2);
-  expect(Math.abs(box.y + box.height / 2 - 350)).toBeLessThanOrEqual(2);
-  expect(box.width).toBeLessThanOrEqual(1200);
-  expect(box.height).toBeLessThanOrEqual(700);
+  for (const [width, height] of [[1200, 700], [1280, 701], [360, 640]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const box = await page.locator('#card').boundingBox();
+    expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.y + box.height / 2 - height / 2)).toBeLessThanOrEqual(2);
+    expect(box.width).toBeLessThanOrEqual(width);
+    expect(box.height).toBeLessThanOrEqual(height);
+  }
 });

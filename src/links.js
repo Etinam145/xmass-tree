@@ -3,6 +3,7 @@ import { MAX_NAME_LENGTH } from './name.js';
 export function normalizeSender(raw) {
   const cleaned = String(raw ?? '')
     .replace(/[\u0000-\u001F\u007F]/g, '')
+    .normalize('NFC')
     .trim()
     .replace(/\s+/g, ' ');
   return Array.from(cleaned).slice(0, MAX_NAME_LENGTH).join('');

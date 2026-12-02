@@ -67,6 +67,8 @@ function greeting() {
   return `Merry Christmas, ${state.name}.`;
 }
 
+let lastA11yText = '';
+
 function updateA11y() {
   let text;
   if (state.phase === 'COLD_OPEN' || state.phase === 'NAME_ENTRY') {
@@ -80,7 +82,10 @@ function updateA11y() {
   } else {
     text = `A Christmas tree is growing for ${state.name}.`;
   }
-  a11y.textContent = text;
+  if (text !== lastA11yText) {
+    lastA11yText = text;
+    a11y.textContent = text;
+  }
 }
 
 function updateUI() {
