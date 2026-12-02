@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Merry Christmas</title>
+  <meta name="description" content="A small animated Christmas card. Type your name and watch the tree light up.">
+  <meta property="og:title" content="Merry Christmas">
+  <meta property="og:description" content="A small animated Christmas card, made for you.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#05070d">
+  <link rel="stylesheet" href="./css/card.css">
+</head>
+<body>
+  <main id="stage">
+    <canvas id="card" aria-hidden="true"></canvas>
+
+    <form id="name-form" autocomplete="off">
+      <label for="name-input">who's this for?</label>
+      <div class="field">
+        <input id="name-input" name="name" autocomplete="off" enterkeyhint="done"
+               placeholder="your name" spellcheck="false">
+        <button type="submit" aria-label="begin">&rarr;</button>
+      </div>
+    </form>
+
+    <button type="button" id="typo-guard" class="hidden">not you? edit</button>
+
+    <section id="share-panel" class="hidden" aria-label="pass it on">
+      <label for="share-name">add your name (optional)</label>
+      <input id="share-name" autocomplete="off" placeholder="your name">
+      <button type="button" id="share-button">share</button>
+      <p id="share-result" role="status"></p>
+    </section>
+
+    <button type="button" id="pass-it-on" class="hidden">pass it on &rarr;</button>
+    <p id="restart-hint" class="hidden">press R to start over</p>
+    <p id="a11y" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  </main>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
