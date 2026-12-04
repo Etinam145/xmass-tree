@@ -80,9 +80,9 @@ export function createSky(scene, { seed = 'merry-christmas', count = 900 } = {})
   const phases = new Float32Array(n + 6);
 
   for (let i = 0; i < n; i++) {
-    positions[i * 3] = (rand() - 0.5) * 26;
-    positions[i * 3 + 1] = -2 + rand() * 14;
-    positions[i * 3 + 2] = -22 + rand() * 17;
+    positions[i * 3] = (rand() - 0.5) * 48;
+    positions[i * 3 + 1] = 2 + rand() * 13;
+    positions[i * 3 + 2] = -55 + rand() * 15;
     const tint = 0.72 + rand() * 0.28;
     colors[i * 3] = STAR[0] * tint;
     colors[i * 3 + 1] = STAR[1] * tint;
@@ -91,20 +91,12 @@ export function createSky(scene, { seed = 'merry-christmas', count = 900 } = {})
     phases[i] = rand() * Math.PI * 2;
   }
 
-  // One soft moon and a few brighter flares.
-  const moon = n;
-  positions[moon * 3] = -3.1;
-  positions[moon * 3 + 1] = 3.4;
-  positions[moon * 3 + 2] = -13;
-  colors.set([0.62, 0.7, 0.88], moon * 3);
-  sizes[moon] = 30;
-  phases[moon] = 0;
-
+  // A handful of brighter flares above the ordinary stars.
   for (let i = 1; i <= 5; i++) {
-    const index = moon + i;
-    positions[index * 3] = (rand() - 0.5) * 12;
-    positions[index * 3 + 1] = 1.5 + rand() * 5;
-    positions[index * 3 + 2] = -18 + rand() * 8;
+    const index = n + i;
+    positions[index * 3] = (rand() - 0.5) * 24;
+    positions[index * 3 + 1] = 5 + rand() * 7;
+    positions[index * 3 + 2] = -46 + rand() * 10;
     const tint = i % 2 === 0 ? GOLD : STAR;
     colors[index * 3] = tint[0];
     colors[index * 3 + 1] = tint[1];

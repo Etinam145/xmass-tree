@@ -1,5 +1,9 @@
+import * as THREE from '../../vendor/three/three.module.js';
 import { createEngine } from './engine.js';
 import { createSky } from './sky.js';
+import { createAurora } from './aurora.js';
+import { createMountains } from './mountains.js';
+import { createTerrain } from './terrain.js';
 import { loadAtlas } from '../render/atlas.js';
 import { createAsciiPass } from '../render/ascii-pass.js';
 import { tracksAt } from '../timeline.js';
@@ -39,7 +43,21 @@ export async function createWorld({
   });
   engine.attachComposer(composer);
 
-  const sky = createSky(engine.scene, { seed: 'merry-christmas' });
+  const scene = engine.scene;
+  scene.fog = new THREE.FogExp2(0x05070d, 0.022);
+
+  const sky = createSky(scene, { seed: 'merry-christmas' });
+  const aurora = createAurora({ seed: 'merry-christmas' });
+  const mountains = createMountains({ seed: 'merry-christmas' });
+  const terrain = createTerrain({ seed: 'merry-christmas' });
+  scene.add(aurora.mesh, mountains.group, terrain.mesh, terrain.sparkle);
+
+  const hemi = new THREE.HemisphereLight(0x35507a, 0x090d18, 1.0);
+  const moonLight = new THREE.DirectionalLight(0xaec8ff, 1.2);
+  moonLight.position.set(-6, 9, 5);
+  const fill = new THREE.DirectionalLight(0x24416b, 0.35);
+  fill.position.set(5, 3, -8);
+  scene.add(hemi, moonLight, fill);
 
   let showTime = 0;
   let tracks = tracksAt(0);
@@ -69,6 +87,7 @@ export async function createWorld({
       clock = options.clock ?? clock;
       effect = options.effect ?? 0;
       sky.update(clock);
+      aurora.update(clock, 0.5 + 0.35 * (tracks.settle ?? 0));
     },
     render() {
       engine.render();
@@ -96,6 +115,9 @@ export async function createWorld({
       if (disposed) return;
       disposed = true;
       sky.dispose();
+      aurora.dispose();
+      mountains.dispose();
+      terrain.dispose();
       composer.dispose();
       engine.dispose();
     },
