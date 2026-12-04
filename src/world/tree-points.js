@@ -10,14 +10,16 @@ function maxRadius(y) {
   return 0.03 + 0.28 * Math.pow(1 - clamp(y, 0, 1), 0.85);
 }
 
-const FOREST = [0.06, 0.3, 0.16];
-const MINT = [0.36, 0.72, 0.5];
+const FOREST = [0.05, 0.28, 0.14];
+const MINT = [0.3, 0.72, 0.44];
+const NEEDLE = [0.82, 0.92, 0.78];
 
 const BULB_COLORS = [
   [1, 0.78, 0.32],
   [1, 0.36, 0.3],
   [0.55, 0.86, 1],
   [1, 0.96, 0.72],
+  [1, 0.99, 0.92],
 ];
 
 const PRESENT_COLORS = [
@@ -45,23 +47,31 @@ export function generateTreePoints({ seed = 'merry-christmas', count = 14000 } =
     });
   }
 
-  const perTier = n / TIER_COUNT;
   for (let i = 0; i < n; i++) {
-    const tierIndex = Math.min(TIER_COUNT - 1, Math.floor(i / perTier));
-    const tier = tiers[tierIndex];
-    const angle = i * GOLDEN_ANGLE + tier.offset;
-    const y = clamp(tier.y + (rand() - 0.5) * 0.07, 0, 1);
-    // Bias toward the tier surface so the silhouette reads as a ragged cone.
-    const radius = maxRadius(y) * (0.72 + 0.28 * Math.sqrt(rand()));
+    const y = 0.02 + Math.pow(rand(), 1.45) * 0.95;
+    const angle = i * GOLDEN_ANGLE + rand() * 0.5;
+    // Scalloped edge keeps the silhouette reading as layered branches.
+    const scallop = 0.88 + 0.12 * Math.cos(y * TIER_COUNT * Math.PI * 2);
+    const radius = Math.min(
+      0.31,
+      maxRadius(y) * scallop * (0.74 + 0.26 * Math.sqrt(rand())),
+    );
     positions[i * 3] = Math.cos(angle) * radius;
     positions[i * 3 + 1] = y;
     positions[i * 3 + 2] = Math.sin(angle) * radius;
-    sizes[i] = 0.8 + rand() * 0.8;
+    sizes[i] = 0.7 + rand() * 0.9;
 
-    const mint = rand() * 0.45 + y * 0.12;
-    colors[i * 3] = FOREST[0] + (MINT[0] - FOREST[0]) * mint;
-    colors[i * 3 + 1] = FOREST[1] + (MINT[1] - FOREST[1]) * mint;
-    colors[i * 3 + 2] = FOREST[2] + (MINT[2] - FOREST[2]) * mint;
+    if (rand() < 0.07) {
+      const glow = 0.85 + rand() * 0.35;
+      colors[i * 3] = NEEDLE[0] * glow;
+      colors[i * 3 + 1] = NEEDLE[1] * glow;
+      colors[i * 3 + 2] = NEEDLE[2] * glow;
+    } else {
+      const mint = rand() * 0.5 + y * 0.15;
+      colors[i * 3] = FOREST[0] + (MINT[0] - FOREST[0]) * mint;
+      colors[i * 3 + 1] = FOREST[1] + (MINT[1] - FOREST[1]) * mint;
+      colors[i * 3 + 2] = FOREST[2] + (MINT[2] - FOREST[2]) * mint;
+    }
   }
 
   return { positions, sizes, colors, tiers, starY: 1.03 };
@@ -138,10 +148,10 @@ export function generatePresents({ seed = 'merry-christmas', count = 8 } = {}) {
 
   for (let i = 0; i < n; i++) {
     const angle = (i / n) * TAU + (rand() - 0.5) * 0.35;
-    const radius = 0.24 + rand() * 0.38;
-    const width = 0.06 + rand() * 0.07;
-    const height = 0.05 + rand() * 0.08;
-    const depth = 0.06 + rand() * 0.07;
+    const radius = 0.3 + rand() * 0.2;
+    const width = 0.12 + rand() * 0.07;
+    const height = 0.1 + rand() * 0.08;
+    const depth = 0.12 + rand() * 0.07;
     const color = PRESENT_COLORS[i % PRESENT_COLORS.length];
 
     presents.push({

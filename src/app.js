@@ -8,6 +8,7 @@ import { createAudio } from './audio.js';
 
 const canvas = document.getElementById('card');
 const hudCanvas = document.getElementById('hud');
+const stage = document.getElementById('stage');
 const form = document.getElementById('name-form');
 const input = document.getElementById('name-input');
 const a11y = document.getElementById('a11y');
@@ -241,6 +242,7 @@ async function boot() {
     console.error('card boot failed', error);
     state.fallback = true;
     state.static = true;
+    stage?.classList.add('fallback');
     return false;
   }
 }

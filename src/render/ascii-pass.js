@@ -115,10 +115,10 @@ void main() {
   float glyph = step(0.35, texture2D(uAtlas, atlasUv).a);
 
   vec3 bloom = uBloomEnabled > 0.5 ? texture2D(uBloom, vUv).rgb : vec3(0.0);
-  vec3 col = uBg + avg * 0.16 + avg * glyph * 1.15 + bloom * 0.62;
+  vec3 col = uBg + avg * 0.12 + avg * glyph * 1.0 + bloom * 0.4;
 
   float peak = max(col.r, max(col.g, col.b));
-  col = col / (1.0 + peak * 0.35);
+  col = col / (1.0 + peak * 0.45);
 
   float d = distance(vUv, vec2(0.5));
   col *= mix(1.0, 0.55, smoothstep(0.36, 0.86, d));
@@ -166,7 +166,7 @@ export function createAsciiPass({ renderer, atlas, grid, bloom = true }) {
   const bright = new THREE.ShaderMaterial({
     uniforms: {
       uScene: { value: null },
-      uThreshold: { value: 0.7 },
+      uThreshold: { value: 0.8 },
     },
     vertexShader: FULLSCREEN_VERTEX,
     fragmentShader: BRIGHT_FRAGMENT,

@@ -87,7 +87,7 @@ export function createSky(scene, { seed = 'merry-christmas', count = 900 } = {})
     colors[i * 3] = STAR[0] * tint;
     colors[i * 3 + 1] = STAR[1] * tint;
     colors[i * 3 + 2] = STAR[2] * tint;
-    sizes[i] = 1.1 + rand() * 2.4;
+    sizes[i] = 0.8 + rand() * 1.2;
     phases[i] = rand() * Math.PI * 2;
   }
 
@@ -101,7 +101,7 @@ export function createSky(scene, { seed = 'merry-christmas', count = 900 } = {})
     colors[index * 3] = tint[0];
     colors[index * 3 + 1] = tint[1];
     colors[index * 3 + 2] = tint[2];
-    sizes[index] = 5 + rand() * 4;
+    sizes[index] = 2.4 + rand() * 1.8;
     phases[index] = rand() * Math.PI * 2;
   }
 

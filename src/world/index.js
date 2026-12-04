@@ -4,6 +4,10 @@ import { createSky } from './sky.js';
 import { createAurora } from './aurora.js';
 import { createMountains } from './mountains.js';
 import { createTerrain } from './terrain.js';
+import { createTree } from './tree.js';
+import { createDecorations } from './decorations.js';
+import { createPresents } from './presents.js';
+import { createPlatform } from './platform.js';
 import { loadAtlas } from '../render/atlas.js';
 import { createAsciiPass } from '../render/ascii-pass.js';
 import { tracksAt } from '../timeline.js';
@@ -50,7 +54,7 @@ export async function createWorld({
   const aurora = createAurora({ seed: 'merry-christmas' });
   const mountains = createMountains({ seed: 'merry-christmas' });
   const terrain = createTerrain({ seed: 'merry-christmas' });
-  scene.add(aurora.mesh, mountains.group, terrain.mesh, terrain.sparkle);
+  scene.add(aurora.mesh, mountains.group, terrain.mesh, terrain.sparkle, terrain.shadow);
 
   const hemi = new THREE.HemisphereLight(0x35507a, 0x090d18, 1.0);
   const moonLight = new THREE.DirectionalLight(0xaec8ff, 1.2);
@@ -65,6 +69,38 @@ export async function createWorld({
   let effect = 0;
   let seed = 'merry-christmas';
   let disposed = false;
+  let actors = null;
+  const pixelRatio = Math.min(dpr, settings.dprCap);
+
+  function buildActors(nextSeed) {
+    if (actors) {
+      scene.remove(actors.group);
+      actors.tree.dispose();
+      actors.decorations.dispose();
+      actors.presents.dispose();
+      actors.platform.dispose();
+    }
+    const tree = createTree({
+      seed: nextSeed,
+      count: settings.treePoints,
+      pixelRatio,
+    });
+    const decorations = createDecorations({
+      seed: nextSeed,
+      count: 190,
+      starY: tree.starY,
+      pixelRatio,
+    });
+    const presents = createPresents({ seed: nextSeed, count: 7 });
+    const platform = createPlatform();
+    const group = new THREE.Group();
+    group.add(platform.group, tree.group, decorations.group, presents.group);
+    scene.add(group);
+    actors = { group, tree, decorations, presents, platform };
+    seed = nextSeed;
+  }
+
+  buildActors(seed);
 
   const world = {
     ready: null,
@@ -78,8 +114,12 @@ export async function createWorld({
       return engine.grid;
     },
     setSeed(nextSeed) {
-      // The sky is intentionally seed-stable; later modules use this for the tree.
-      if (nextSeed) seed = nextSeed;
+      if (!nextSeed || nextSeed === seed) return;
+      buildActors(nextSeed);
+      actors.tree.update(showTime, tracks);
+      actors.decorations.update(showTime, tracks);
+      actors.presents.update(showTime, tracks);
+      actors.platform.update(showTime, tracks);
     },
     update(nextTime, nextTracks, options = {}) {
       showTime = nextTime;
@@ -88,6 +128,12 @@ export async function createWorld({
       effect = options.effect ?? 0;
       sky.update(clock);
       aurora.update(clock, 0.5 + 0.35 * (tracks.settle ?? 0));
+      if (actors) {
+        actors.platform.update(showTime, tracks);
+        actors.tree.update(showTime, tracks);
+        actors.decorations.update(showTime, tracks);
+        actors.presents.update(showTime, tracks);
+      }
     },
     render() {
       engine.render();
@@ -106,7 +152,7 @@ export async function createWorld({
       effect = Math.max(0, msLeft / 1000);
     },
     starScreenPoint() {
-      return engine.starScreenPoint();
+      return engine.projectPoint(0, 1.05, 0);
     },
     sample() {
       return engine.sample();
@@ -114,6 +160,12 @@ export async function createWorld({
     dispose() {
       if (disposed) return;
       disposed = true;
+      if (actors) {
+        actors.tree.dispose();
+        actors.decorations.dispose();
+        actors.presents.dispose();
+        actors.platform.dispose();
+      }
       sky.dispose();
       aurora.dispose();
       mountains.dispose();

@@ -1,6 +1,5 @@
 import * as THREE from '../../vendor/three/three.module.js';
 import { seededFrom } from '../rng.js';
-import { MOUNTAIN } from '../palette.js';
 
 function ridgeHeights(rand, segments, octave) {
   const raw = new Float32Array(segments + 1);
@@ -26,27 +25,19 @@ export function createMountains({ seed = 'merry-christmas' } = {}) {
   const disposables = [];
 
   const layers = [
-    { z: -42, height: 6.2, width: 110, segments: 96, base: MOUNTAIN, snowAmount: 0.35, tint: 0.32 },
-    { z: -33, height: 4.2, width: 96, segments: 84, base: MOUNTAIN, snowAmount: 0.5, tint: 0.5 },
+    { z: -46, height: 7.2, width: 120, segments: 96, dark: [0.03, 0.05, 0.11], top: [0.12, 0.17, 0.3], octave: 1.5 },
+    { z: -36, height: 4.8, width: 104, segments: 84, dark: [0.06, 0.1, 0.19], top: [0.24, 0.32, 0.46], octave: 2.1 },
+    { z: -26, height: 1.5, width: 92, segments: 72, dark: [0.18, 0.24, 0.36], top: [0.62, 0.7, 0.84], octave: 2.9 },
   ];
 
   for (const layer of layers) {
-    const heights = ridgeHeights(rand, layer.segments, layer.z < -32 ? 1.6 : 2.3);
+    const heights = ridgeHeights(rand, layer.segments, layer.octave);
     const vertexCount = layer.segments * 6;
     const positions = new Float32Array(vertexCount * 3);
     const colors = new Float32Array(vertexCount * 3);
 
-    const dark = [
-      layer.base[0] * layer.tint,
-      layer.base[1] * layer.tint,
-      layer.base[2] * layer.tint,
-    ];
-    const cap = [0.2, 0.28, 0.42];
-    const top = [
-      cap[0] * layer.snowAmount + dark[0] * (1 - layer.snowAmount),
-      cap[1] * layer.snowAmount + dark[1] * (1 - layer.snowAmount),
-      cap[2] * layer.snowAmount + dark[2] * (1 - layer.snowAmount),
-    ];
+    const dark = layer.dark;
+    const top = layer.top;
 
     let cursor = 0;
     const half = layer.width / 2;

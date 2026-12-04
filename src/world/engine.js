@@ -124,8 +124,13 @@ export function createEngine({ canvas, quality = 'medium', dpr = 1 } = {}) {
       const mean = n ? sum / n : 0;
       return { mean, variance: n ? sumSq / n - mean * mean : 0 };
     },
-    starScreenPoint() {
-      return { x: width / 2, y: height * 0.22 };
+    projectPoint(x, y, z) {
+      const point = new THREE.Vector3(x, y, z).project(camera);
+      const rect = renderer.domElement.getBoundingClientRect();
+      return {
+        x: rect.left + (point.x * 0.5 + 0.5) * rect.width,
+        y: rect.top + (-point.y * 0.5 + 0.5) * rect.height,
+      };
     },
     dispose() {
       if (composer) composer.dispose();
