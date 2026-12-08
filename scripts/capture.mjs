@@ -159,6 +159,9 @@ try {
   if (stage === '4') {
     await captureStage4Stills(browser);
     await captureStage4Video(browser);
+  } else if (stage === '5') {
+    await captureStage2(browser);
+    await captureStage4Video(browser);
   } else {
     await captureStage2(browser);
   }
