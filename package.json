@@ -5,6 +5,7 @@
   "scripts": {
     "serve": "node scripts/serve.mjs",
     "og": "node scripts/make-og.mjs",
+    "capture": "node scripts/capture.mjs",
     "test:unit": "node --test",
     "test:e2e": "playwright test"
   },
