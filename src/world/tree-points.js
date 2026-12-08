@@ -10,6 +10,10 @@ function maxRadius(y) {
   return 0.03 + 0.28 * Math.pow(1 - clamp(y, 0, 1), 0.85);
 }
 
+export function treeRadiusAt(y) {
+  return maxRadius(y);
+}
+
 const FOREST = [0.05, 0.28, 0.14];
 const MINT = [0.3, 0.72, 0.44];
 const NEEDLE = [0.82, 0.92, 0.78];

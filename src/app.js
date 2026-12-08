@@ -321,6 +321,7 @@ if (TEST) {
   window.__card = {
     ready,
     phase: () => state.phase,
+    time: () => state.t,
     name: () => state.name,
     sender: () => state.sender,
     bannerUsed: () => state.bannerUsed,
