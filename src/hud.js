@@ -61,20 +61,24 @@ export function drawHud(ctx, layout, hud) {
   ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
   ctx.shadowBlur = Math.max(4, hud.cellWidth * 0.5);
 
-  const paint = (line, color) => {
+  const paint = (line, color, outline = false) => {
     ctx.globalAlpha = line.alpha;
     ctx.fillStyle = color;
-    ctx.fillText(
-      line.text,
-      (line.col + displayWidth(line.text) / 2) * hud.cellWidth,
-      (line.row + 0.5 - (line.lift || 0)) * hud.cellHeight,
-    );
+    const x = (line.col + displayWidth(line.text) / 2) * hud.cellWidth;
+    const y = (line.row + 0.5 - (line.lift || 0)) * hud.cellHeight;
+    if (outline) {
+      ctx.lineWidth = Math.max(2, hud.cellWidth * 0.42);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(5, 7, 13, 0.92)';
+      ctx.strokeText(line.text, x, y);
+    }
+    ctx.fillText(line.text, x, y);
   };
 
   if (layout.banner) {
     ctx.font = `600 ${Math.round(hud.cellHeight * 1.55)}px "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace`;
     ctx.shadowBlur = Math.max(8, hud.cellWidth * 1.1);
-    paint(layout.banner, '#ffd479');
+    paint(layout.banner, '#ffe6a3', true);
     ctx.font = `500 ${fontSize}px "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace`;
     ctx.shadowBlur = Math.max(4, hud.cellWidth * 0.5);
   }

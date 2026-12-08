@@ -55,7 +55,7 @@ void main() {
   float d = dot(p, p);
   if (d > 1.0) discard;
   float a = (1.0 - d) * uOpacity;
-  gl_FragColor = vec4(0.28, 0.85, 0.52, a);
+  gl_FragColor = vec4(0.42, 0.98, 0.66, a);
 }
 `;
 
@@ -188,7 +188,7 @@ export function createTree({ seed = 'merry-christmas', count = 9000, pixelRatio 
       foliageMaterial.uniforms.uTime.value = time;
       foliageMaterial.uniforms.uScanY.value = scanY;
 
-      const ghostOpacity = ghostAmount * (1 - build) * 0.5;
+      const ghostOpacity = ghostAmount * (1 - build) * 0.62;
       ghostMaterial.uniforms.uOpacity.value = ghostOpacity;
       ghost.visible = ghostOpacity > 0.005;
 
