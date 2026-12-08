@@ -124,6 +124,7 @@ export function generateBulbs({ seed = 'merry-christmas', count = 120 } = {}) {
   const colors = new Float32Array(n * 3);
   const phases = new Float32Array(n);
   const sizes = new Float32Array(n);
+  const starts = new Float32Array(n);
 
   for (let i = 0; i < n; i++) {
     const p = n === 1 ? 0 : i / (n - 1);
@@ -140,9 +141,10 @@ export function generateBulbs({ seed = 'merry-christmas', count = 120 } = {}) {
     colors[i * 3 + 2] = color[2];
     phases[i] = rand() * TAU;
     sizes[i] = 0.9 + rand() * 0.9;
+    starts[i] = p * 0.82;
   }
 
-  return { positions, colors, phases, sizes };
+  return { positions, colors, phases, sizes, starts };
 }
 
 export function generatePresents({ seed = 'merry-christmas', count = 8 } = {}) {

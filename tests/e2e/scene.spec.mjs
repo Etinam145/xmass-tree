@@ -38,3 +38,20 @@ test('the platform, ghost, and build tracks drive the world', async ({ page }) =
   await page.evaluate(() => window.__card.advance(3.5)); // t=10.5
   expect((await page.evaluate(() => window.__card.tracks())).build).toBe(1);
 });
+
+test('lights, banner, presents, and greeting arrive in order', async ({ page }) => {
+  await page.goto('/?test=1');
+  await page.waitForFunction(() => window.__card && window.__card.ready);
+  await page.evaluate(() => window.__card.ready);
+  await page.evaluate(() => window.__card.submit('Sam'));
+  await page.evaluate(() => window.__card.advance(10.5));
+  expect((await page.evaluate(() => window.__card.tracks())).lights).toBeGreaterThan(0.4);
+  await page.evaluate(() => window.__card.advance(2.2)); // 12.7
+  const banner = (await page.evaluate(() => window.__card.tracks())).banner;
+  expect(banner).toBeGreaterThan(0.8);
+  await page.evaluate(() => window.__card.advance(2.0)); // 14.7
+  expect((await page.evaluate(() => window.__card.tracks())).presents).toBeGreaterThan(0.5);
+  await page.evaluate(() => window.__card.advance(2.0)); // 16.7
+  expect((await page.evaluate(() => window.__card.tracks())).greeting).toBeGreaterThan(0.5);
+  expect(await page.evaluate(() => window.__card.ariaText())).toContain('Merry Christmas, Sam.');
+});

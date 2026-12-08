@@ -7,6 +7,7 @@ const BULB_VERTEX = /* glsl */ `
 attribute vec3 aColor;
 attribute float aPhase;
 attribute float aSize;
+attribute float aStart;
 uniform float uTime;
 uniform float uLights;
 uniform float uPixelRatio;
@@ -15,8 +16,9 @@ varying float vAlpha;
 void main() {
   vColor = aColor;
   float twinkle = 0.6 + 0.4 * sin(uTime * 2.2 + aPhase);
-  vAlpha = smoothstep(0.02, 0.72, uLights) * (0.55 + 0.45 * twinkle);
-  gl_PointSize = max(1.0, aSize * 3.2 * uPixelRatio) * (0.82 + 0.28 * twinkle);
+  float reveal = smoothstep(aStart, aStart + 0.15, uLights);
+  vAlpha = reveal * (0.55 + 0.45 * twinkle);
+  gl_PointSize = max(1.0, aSize * 3.2 * uPixelRatio) * (0.5 + 0.5 * reveal) * (0.82 + 0.28 * twinkle);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
@@ -80,6 +82,7 @@ export function createDecorations({
   bulbGeometry.setAttribute('aColor', new THREE.BufferAttribute(bulbData.colors, 3));
   bulbGeometry.setAttribute('aPhase', new THREE.BufferAttribute(bulbData.phases, 1));
   bulbGeometry.setAttribute('aSize', new THREE.BufferAttribute(bulbData.sizes, 1));
+  bulbGeometry.setAttribute('aStart', new THREE.BufferAttribute(bulbData.starts, 1));
 
   const bulbMaterial = new THREE.ShaderMaterial({
     uniforms: {
@@ -164,16 +167,18 @@ export function createDecorations({
     update(time, tracks) {
       const lights = tracks.lights ?? 0;
       const starAmount = tracks.star ?? 0;
+      const settle = tracks.settle ?? 0;
+      const pulse = 1 + 0.06 * Math.sin(time * 2.2) * settle;
       bulbMaterial.uniforms.uTime.value = time;
       bulbMaterial.uniforms.uLights.value = lights;
       ornamentMaterial.opacity = 0.15 + 0.85 * lights;
       ornaments.visible = lights > 0.02;
       starGroup.visible = starAmount > 0.02;
-      starGroup.scale.setScalar(0.3 + 0.7 * starAmount);
+      starGroup.scale.setScalar((0.3 + 0.7 * starAmount) * pulse);
       star.rotation.z = Math.sin(time * 0.7) * 0.06;
-      flare.scale.setScalar(0.12 + 0.2 * starAmount);
+      flare.scale.setScalar((0.12 + 0.2 * starAmount) * pulse);
       flareMaterial.opacity = 0.3 + 0.45 * starAmount;
-      starLight.intensity = 1.4 * starAmount;
+      starLight.intensity = 1.4 * starAmount * (0.9 + 0.1 * Math.sin(time * 2.2));
     },
     dispose() {
       bulbGeometry.dispose();

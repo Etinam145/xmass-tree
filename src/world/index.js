@@ -128,6 +128,7 @@ export async function createWorld({
       effect = options.effect ?? 0;
       sky.update(clock);
       aurora.update(clock, 0.5 + 0.35 * (tracks.settle ?? 0));
+      composer.setBloomStrength(0.4 + 0.35 * (tracks.settle ?? 0));
       if (actors) {
         actors.platform.update(showTime, tracks);
         actors.tree.update(showTime, tracks);

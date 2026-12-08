@@ -50,6 +50,7 @@ uniform vec2 uAtlasSize;
 uniform float uRampCount;
 uniform float uTime;
 uniform float uBloomEnabled;
+uniform float uBloomStrength;
 uniform vec3 uBg;
 varying vec2 vUv;
 
@@ -115,7 +116,7 @@ void main() {
   float glyph = step(0.35, texture2D(uAtlas, atlasUv).a);
 
   vec3 bloom = uBloomEnabled > 0.5 ? texture2D(uBloom, vUv).rgb : vec3(0.0);
-  vec3 col = uBg + avg * 0.12 + avg * glyph * 1.0 + bloom * 0.4;
+  vec3 col = uBg + avg * 0.12 + avg * glyph * 1.0 + bloom * uBloomStrength;
 
   float peak = max(col.r, max(col.g, col.b));
   col = col / (1.0 + peak * 0.45);
@@ -160,6 +161,7 @@ export function createAsciiPass({ renderer, atlas, grid, bloom = true }) {
     uRampCount: { value: 10 },
     uTime: { value: 0 },
     uBloomEnabled: { value: bloom ? 1 : 0 },
+    uBloomStrength: { value: 0.4 },
     uBg: { value: new THREE.Vector3(...NAVY) },
   };
 
@@ -267,6 +269,9 @@ export function createAsciiPass({ renderer, atlas, grid, bloom = true }) {
     resize(nextGrid, nextBloom = enabled) {
       allocate(nextGrid.cols, nextGrid.rows);
       enabled = nextBloom;
+    },
+    setBloomStrength(value) {
+      uniforms.uBloomStrength.value = Math.max(0, value);
     },
     dispose() {
       if (sceneRT) sceneRT.dispose();

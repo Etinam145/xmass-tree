@@ -111,11 +111,16 @@ function drawFrame() {
     const showGreeting =
       state.started && (state.phase === 'GREETING' || state.phase === 'IDLE');
     const bannerAlpha = state.started && state.phase === 'BANNER' ? tracks.banner : 0;
+    const bannerLift =
+      state.started && state.t > 13.0
+        ? Math.min(1, Math.max(0, (state.t - 13.0) / 0.6)) * 1.2
+        : 0;
     const layout = layoutHud({
       name: state.started ? state.name : '',
       sender: state.sender,
       bannerUsed: state.bannerUsed,
       bannerAlpha,
+      bannerLift,
       greetingAlpha: showGreeting ? Math.max(tracks.greeting, state.phase === 'IDLE' ? 1 : 0) : 0,
       hud: hudGrid,
     });

@@ -16,14 +16,16 @@ export function layoutHud({
   sender = '',
   bannerUsed = false,
   bannerAlpha = 0,
+  bannerLift = 0,
   greetingAlpha = 0,
   hud,
 }) {
   const bannerText = spacedName(name);
-  const banner =
-    bannerUsed && bannerAlpha > 0 && fitBanner(name, hud.cols)
-      ? centredRow(bannerText, hud, Math.round(hud.rows * 0.55), bannerAlpha)
-      : null;
+  let banner = null;
+  if (bannerUsed && bannerAlpha > 0 && fitBanner(name, hud.cols)) {
+    banner = centredRow(bannerText, hud, Math.round(hud.rows * 0.55), bannerAlpha);
+    banner.lift = bannerLift;
+  }
 
   let greeting = [];
   let senderRow = null;
@@ -65,11 +67,17 @@ export function drawHud(ctx, layout, hud) {
     ctx.fillText(
       line.text,
       (line.col + displayWidth(line.text) / 2) * hud.cellWidth,
-      (line.row + 0.5) * hud.cellHeight,
+      (line.row + 0.5 - (line.lift || 0)) * hud.cellHeight,
     );
   };
 
-  if (layout.banner) paint(layout.banner, '#ffd479');
+  if (layout.banner) {
+    ctx.font = `600 ${Math.round(hud.cellHeight * 1.55)}px "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace`;
+    ctx.shadowBlur = Math.max(8, hud.cellWidth * 1.1);
+    paint(layout.banner, '#ffd479');
+    ctx.font = `500 ${fontSize}px "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace`;
+    ctx.shadowBlur = Math.max(4, hud.cellWidth * 0.5);
+  }
   for (const line of layout.greeting) paint(line, '#fff4e2');
   if (layout.sender) paint(layout.sender, '#a9d8ff');
 

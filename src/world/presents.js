@@ -21,6 +21,7 @@ export function createPresents({ seed = 'merry-christmas', count = 8 } = {}) {
     const item = new THREE.Group();
     item.position.set(...present.position);
     item.rotation.y = present.rotation;
+    const baseY = present.position[1];
 
     const material = new THREE.MeshStandardMaterial({
       color: new THREE.Color(...present.color),
@@ -50,8 +51,9 @@ export function createPresents({ seed = 'merry-christmas', count = 8 } = {}) {
     item.add(ribbonB);
 
     item.scale.setScalar(0.001);
+    item.position.y = 0;
     group.add(item);
-    boxes.push(item);
+    boxes.push({ item, baseY });
     disposables.push(material);
   }
 
@@ -62,8 +64,10 @@ export function createPresents({ seed = 'merry-christmas', count = 8 } = {}) {
       for (let i = 0; i < boxes.length; i++) {
         const local = Math.max(0, Math.min(1, progress * 1.45 - i * 0.045));
         const eased = 1 - Math.pow(1 - local, 3);
-        boxes[i].scale.setScalar(0.001 + 0.999 * eased);
-        boxes[i].rotation.y += 0.0009 * (i % 2 ? 1 : -1);
+        const box = boxes[i];
+        box.item.scale.setScalar(0.001 + 0.999 * eased);
+        box.item.position.y = box.baseY * eased;
+        box.item.rotation.y += 0.0009 * (i % 2 ? 1 : -1);
       }
     },
     dispose() {
