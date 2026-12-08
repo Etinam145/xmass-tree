@@ -11,6 +11,9 @@ const hudCanvas = document.getElementById('hud');
 const stage = document.getElementById('stage');
 const form = document.getElementById('name-form');
 const input = document.getElementById('name-input');
+const skipButton = document.getElementById('skip');
+const veil = document.getElementById('veil');
+const fallbackGreeting = document.getElementById('fallback-greeting');
 const a11y = document.getElementById('a11y');
 const passItOn = document.getElementById('pass-it-on');
 const restartHint = document.getElementById('restart-hint');
@@ -41,11 +44,13 @@ const state = {
   effect: 0,
   frames: 0,
   started: false,
+  queued: false,
   static: !canAnimate,
   fallback: false,
 };
 
 let world = null;
+let rebuilding = false;
 let hudGrid = computeHudGrid(
   window.innerWidth,
   window.innerHeight,
@@ -63,15 +68,22 @@ function greeting() {
   return state.name ? `Merry Christmas, ${state.name}.` : 'Merry Christmas.';
 }
 
+function greetingWithSender() {
+  let text = greeting();
+  const from = senderLine(state.sender);
+  if (from) text += ` ${from}`;
+  return text;
+}
+
 let lastA11yText = '';
 function updateA11y() {
   let text;
-  if (!state.started) {
+  if (state.fallback && state.started) {
+    text = greetingWithSender();
+  } else if (!state.started) {
     text = 'A small animated Christmas card. Type your name to begin.';
   } else if (state.phase === 'GREETING' || state.phase === 'IDLE') {
-    text = greeting();
-    const from = senderLine(state.sender);
-    if (from) text += ` ${from}`;
+    text = greetingWithSender();
   } else if (state.phase === 'BANNER') {
     text = `Lights on the tree spell ${state.name}.`;
   } else {
@@ -83,17 +95,42 @@ function updateA11y() {
   }
 }
 
+function updateSkip() {
+  if (!skipButton) return;
+  const active =
+    state.started &&
+    !state.queued &&
+    !state.fallback &&
+    !POSTER &&
+    state.t >= 3 &&
+    state.phase !== 'GREETING' &&
+    state.phase !== 'IDLE';
+  skipButton.classList.toggle('hidden', !active);
+}
+
 function updateUI() {
   const idle = state.started && state.phase === 'IDLE';
-  form.classList.toggle('hidden', state.started || POSTER);
-  if (passItOn) passItOn.classList.toggle('hidden', !(idle && !POSTER));
-  if (restartHint) restartHint.classList.toggle('hidden', !(idle && !POSTER && canAnimate));
+  const fallbackActive = state.fallback && state.started;
+  form.classList.toggle('hidden', state.started || state.queued || POSTER);
+  if (passItOn) {
+    passItOn.classList.toggle('hidden', !(idle && !POSTER && !state.fallback));
+  }
+  if (restartHint) {
+    restartHint.classList.toggle(
+      'hidden',
+      !(idle && !POSTER && canAnimate && !state.fallback),
+    );
+  }
   if (sharePanel && (!idle || POSTER)) sharePanel.classList.add('hidden');
+  if (fallbackGreeting) {
+    fallbackGreeting.classList.toggle('hidden', !fallbackActive);
+  }
+  updateSkip();
 }
 
 let lastSyncedKey = '';
 function syncChrome(force = false) {
-  const key = `${state.phase}|${state.name}|${state.sender}|${state.started}`;
+  const key = `${state.phase}|${state.name}|${state.sender}|${state.started}|${state.queued}|${state.fallback}`;
   if (!force && key === lastSyncedKey) return;
   lastSyncedKey = key;
   updateA11y();
@@ -121,7 +158,9 @@ function drawFrame() {
       bannerUsed: state.bannerUsed,
       bannerAlpha,
       bannerLift,
-      greetingAlpha: showGreeting ? Math.max(tracks.greeting, state.phase === 'IDLE' ? 1 : 0) : 0,
+      greetingAlpha: showGreeting
+        ? Math.max(tracks.greeting, state.phase === 'IDLE' ? 1 : 0)
+        : 0,
       hud: hudGrid,
     });
     drawHud(hudCtx, layout, hudGrid);
@@ -138,6 +177,7 @@ function advance(seconds) {
     if (state.effect > 0) state.effect = Math.max(0, state.effect - seconds);
   }
   syncChrome();
+  updateSkip();
   drawFrame();
 }
 
@@ -155,40 +195,92 @@ function hideTypoGuard() {
   typoGuard.classList.add('hidden');
 }
 
-function startShow(raw) {
-  state.name = normalizeName(raw);
-  state.bannerUsed = fitBanner(state.name, hudGrid.cols);
+function beginShow() {
+  state.queued = false;
   state.started = true;
   state.t = canAnimate ? 0 : 18;
-  state.phase = canAnimate ? 'DISSOLVE' : 'IDLE';
+  state.phase = canAnimate ? phaseAt(0) : 'IDLE';
   state.clock = 0;
-  world?.setSeed(state.name);
+  state.effect = 0;
+  state.bannerUsed = fitBanner(state.name, hudGrid.cols);
+  if (world) world.setSeed(state.name);
+  if (fallbackGreeting) {
+    fallbackGreeting.textContent = '';
+    fallbackGreeting.classList.add('hidden');
+  }
   syncChrome(true);
+  updateSkip();
   drawFrame();
   showTypoGuard();
   audio.start();
 }
 
+function beginFallback() {
+  state.queued = false;
+  state.started = true;
+  state.static = true;
+  state.t = 18;
+  state.phase = 'IDLE';
+  state.bannerUsed = false;
+  stage?.classList.add('fallback');
+  if (fallbackGreeting) {
+    fallbackGreeting.textContent = greetingWithSender();
+    fallbackGreeting.classList.remove('hidden');
+  }
+  syncChrome(true);
+  updateSkip();
+}
+
+function requestStart(raw) {
+  state.name = normalizeName(raw);
+  state.bannerUsed = fitBanner(state.name, hudGrid.cols);
+  if (state.fallback) {
+    beginFallback();
+    return;
+  }
+  if (world) {
+    beginShow();
+    return;
+  }
+  state.queued = true;
+  syncChrome(true);
+}
+
 function restart() {
   state.started = false;
-  state.phase = 'COLD_OPEN';
+  state.queued = false;
+  state.phase = 'NAME_ENTRY';
   state.t = 0;
+  state.clock = 0;
   state.name = 'friend';
   state.bannerUsed = false;
   state.effect = 0;
   if (input) input.value = '';
   world?.setSeed('merry-christmas');
+  if (fallbackGreeting) {
+    fallbackGreeting.textContent = '';
+    fallbackGreeting.classList.add('hidden');
+  }
   hideTypoGuard();
   syncChrome(true);
+  updateSkip();
   drawFrame();
   input?.focus();
 }
 
 function skip() {
   if (!state.started) return;
+  if (state.phase === 'GREETING' || state.phase === 'IDLE') return;
   state.t = SHOW.greetingStart;
   state.phase = phaseAt(state.t);
+  if (veil) {
+    veil.classList.add('on');
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => veil.classList.remove('on'));
+    });
+  }
   syncChrome(true);
+  updateSkip();
   drawFrame();
 }
 
@@ -214,49 +306,91 @@ function resize() {
       window.devicePixelRatio || 1,
     );
   }
+  if (state.started) {
+    state.bannerUsed = fitBanner(state.name, hudGrid.cols);
+  }
+  updateSkip();
   drawFrame();
+}
+
+async function createWorld() {
+  const { createWorld: makeWorld } = await import('./world/index.js');
+  return makeWorld({
+    canvas,
+    hudCanvas,
+    reducedMotion: reduceMotion,
+    testMode: TEST,
+  });
 }
 
 async function boot() {
   try {
-    const { createWorld } = await import('./world/index.js');
-    world = await createWorld({
-      canvas,
-      hudCanvas,
-      reducedMotion: reduceMotion,
-      testMode: TEST,
-    });
+    world = await createWorld();
     if (!world) throw new Error('world unavailable');
+
     if (POSTER) {
       state.started = true;
       state.name = '';
+      state.bannerUsed = false;
       state.t = 18;
       state.phase = 'IDLE';
       state.static = true;
-    } else if (reduceMotion) {
-      state.started = true;
-      state.name = '';
-      state.t = 18;
-      state.phase = 'IDLE';
-      state.static = true;
+      drawFrame();
+    } else if (state.queued) {
+      beginShow();
+    } else if (state.started) {
+      world.setSeed(state.name);
+      drawFrame();
+    } else {
+      drawFrame();
     }
-    syncChrome(true);
-    drawFrame();
     return true;
   } catch (error) {
     console.error('card boot failed', error);
     state.fallback = true;
     state.static = true;
     stage?.classList.add('fallback');
+    if (state.queued) beginFallback();
     return false;
+  }
+}
+
+async function rebuild() {
+  if (rebuilding || !state.fallback) return;
+  rebuilding = true;
+  try {
+    world?.dispose();
+    world = null;
+    world = await createWorld();
+    if (!world) throw new Error('world unavailable');
+    state.fallback = false;
+    state.static = !canAnimate;
+    stage?.classList.remove('fallback');
+    if (fallbackGreeting) {
+      fallbackGreeting.textContent = '';
+      fallbackGreeting.classList.add('hidden');
+    }
+    if (state.started) {
+      world.setSeed(state.name);
+      drawFrame();
+    } else {
+      drawFrame();
+    }
+    syncChrome(true);
+  } catch (error) {
+    console.error('card rebuild failed', error);
+  } finally {
+    rebuilding = false;
   }
 }
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  startShow(input.value);
+  requestStart(input.value);
   input.blur();
 });
+
+skipButton?.addEventListener('click', skip);
 
 passItOn?.addEventListener('click', () => {
   const nowHidden = sharePanel.classList.toggle('hidden');
@@ -291,6 +425,19 @@ canvas.addEventListener('pointerdown', (event) => {
   drawFrame();
 });
 
+canvas.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  state.fallback = true;
+  state.static = true;
+  stage?.classList.add('fallback');
+  if (state.started) beginFallback();
+  else syncChrome(true);
+});
+
+canvas.addEventListener('webglcontextrestored', () => {
+  rebuild();
+});
+
 window.addEventListener('keydown', (event) => {
   if (
     event.target instanceof Element &&
@@ -307,6 +454,7 @@ typoGuard?.addEventListener('click', restart);
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', resize);
 
+let lastTime = 0;
 function loop(now) {
   const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
   lastTime = now;
@@ -315,10 +463,9 @@ function loop(now) {
   window.requestAnimationFrame(loop);
 }
 
-let lastTime = 0;
-
 sizeHudCanvas();
 syncChrome(true);
+updateSkip();
 
 const ready = boot();
 
@@ -337,9 +484,9 @@ if (TEST) {
     tracks: () => tracksAt(state.started ? state.t : 0),
     submit: async (value) => {
       await ready;
-      startShow(value);
+      requestStart(value);
     },
-    submitEarly: (value) => startShow(value),
+    submitEarly: (value) => requestStart(value),
     advance: (seconds) => advance(seconds),
     skip: () => skip(),
     restart: () => restart(),
