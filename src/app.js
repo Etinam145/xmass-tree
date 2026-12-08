@@ -26,6 +26,7 @@ const typoGuard = document.getElementById('typo-guard');
 
 const params = new URLSearchParams(window.location.search);
 const TEST = params.has('test');
+const PLAY = params.has('play');
 const POSTER = params.has('poster');
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -484,7 +485,7 @@ function loop(now) {
   lastTime = now;
   state.frames += 1;
   // Test mode keeps the show clock deterministic: only advance() moves time.
-  advance(TEST ? 0 : dt);
+  advance(TEST && !PLAY ? 0 : dt);
   sampleQuality(frameMs);
   window.requestAnimationFrame(loop);
 }
