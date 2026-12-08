@@ -4,6 +4,7 @@ import { parseSender, senderLine, normalizeSender, buildShareUrl } from './links
 import { shareOrCopy } from './share.js';
 import { phaseAt, tracksAt, SHOW } from './timeline.js';
 import { layoutHud, drawHud } from './hud.js';
+import { nextQuality } from './quality.js';
 import { createAudio } from './audio.js';
 
 const canvas = document.getElementById('card');
@@ -455,11 +456,36 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', resize);
 
 let lastTime = 0;
+const perf = { avgFrameMs: 16.7, slowFor: 0, fastFor: 0, steppedUp: false };
+
+function sampleQuality(frameMs) {
+  if (!world || !canAnimate || frameMs <= 0) return;
+  perf.avgFrameMs = perf.avgFrameMs * 0.9 + frameMs * 0.1;
+  perf.slowFor = perf.avgFrameMs > 33 ? perf.slowFor + frameMs / 1000 : 0;
+  perf.fastFor = perf.avgFrameMs < 18 ? perf.fastFor + frameMs / 1000 : 0;
+  const next = nextQuality({
+    tier: world.tier,
+    avgFrameMs: perf.avgFrameMs,
+    slowFor: perf.slowFor,
+    fastFor: perf.fastFor,
+    steppedUp: perf.steppedUp,
+  });
+  perf.steppedUp = next.steppedUp;
+  if (next.tier !== world.tier) {
+    world.setQuality(next.tier);
+    perf.slowFor = 0;
+    perf.fastFor = 0;
+  }
+}
+
 function loop(now) {
-  const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
+  const frameMs = lastTime ? now - lastTime : 0;
+  const dt = lastTime ? Math.min(0.05, frameMs / 1000) : 0;
   lastTime = now;
   state.frames += 1;
-  advance(dt);
+  // Test mode keeps the show clock deterministic: only advance() moves time.
+  advance(TEST ? 0 : dt);
+  sampleQuality(frameMs);
   window.requestAnimationFrame(loop);
 }
 

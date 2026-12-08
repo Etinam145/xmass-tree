@@ -10,15 +10,16 @@ attribute float aSize;
 attribute float aStart;
 uniform float uTime;
 uniform float uLights;
+uniform float uEffect;
 uniform float uPixelRatio;
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
-  vColor = aColor;
+  vColor = mix(aColor, vec3(1.0), uEffect * 0.85) * (1.0 + uEffect * 0.5);
   float twinkle = 0.6 + 0.4 * sin(uTime * 2.2 + aPhase);
   float reveal = smoothstep(aStart, aStart + 0.15, uLights);
   vAlpha = reveal * (0.55 + 0.45 * twinkle);
-  gl_PointSize = max(1.0, aSize * 3.2 * uPixelRatio) * (0.5 + 0.5 * reveal) * (0.82 + 0.28 * twinkle);
+  gl_PointSize = max(1.0, aSize * 3.2 * uPixelRatio) * (0.5 + 0.5 * reveal) * (0.82 + 0.28 * twinkle) * (1.0 + uEffect * 0.8);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
@@ -88,6 +89,7 @@ export function createDecorations({
     uniforms: {
       uTime: { value: 0 },
       uLights: { value: 0 },
+      uEffect: { value: 0 },
       uPixelRatio: { value: pixelRatio },
     },
     vertexShader: BULB_VERTEX,
@@ -164,13 +166,14 @@ export function createDecorations({
 
   return {
     group,
-    update(time, tracks) {
+    update(time, tracks, effect = 0) {
       const lights = tracks.lights ?? 0;
       const starAmount = tracks.star ?? 0;
       const settle = tracks.settle ?? 0;
       const pulse = 1 + 0.06 * Math.sin(time * 2.2) * settle;
       bulbMaterial.uniforms.uTime.value = time;
       bulbMaterial.uniforms.uLights.value = lights;
+      bulbMaterial.uniforms.uEffect.value = effect;
       ornamentMaterial.opacity = 0.15 + 0.85 * lights;
       ornaments.visible = lights > 0.02;
       starGroup.visible = starAmount > 0.02;

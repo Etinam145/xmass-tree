@@ -8,6 +8,8 @@ import { createTree } from './tree.js';
 import { createDecorations } from './decorations.js';
 import { createPresents } from './presents.js';
 import { createPlatform } from './platform.js';
+import { createSnow } from './snow.js';
+import { createMotes } from './motes.js';
 import { loadAtlas } from '../render/atlas.js';
 import { createAsciiPass } from '../render/ascii-pass.js';
 import { tracksAt } from '../timeline.js';
@@ -56,6 +58,13 @@ export async function createWorld({
   const terrain = createTerrain({ seed: 'merry-christmas' });
   scene.add(aurora.mesh, mountains.group, terrain.mesh, terrain.sparkle, terrain.shadow);
 
+  const snow = createSnow({ seed: 'merry-christmas', count: settings.snowCount });
+  const motes = createMotes({ seed: 'merry-christmas', count: settings.moteCount });
+  const pixelRatio = Math.min(dpr, settings.dprCap);
+  snow.setPixelRatio(pixelRatio);
+  motes.setPixelRatio(pixelRatio);
+  scene.add(snow.points, motes.points);
+
   const hemi = new THREE.HemisphereLight(0x35507a, 0x090d18, 1.0);
   const moonLight = new THREE.DirectionalLight(0xaec8ff, 1.2);
   moonLight.position.set(-6, 9, 5);
@@ -70,7 +79,6 @@ export async function createWorld({
   let seed = 'merry-christmas';
   let disposed = false;
   let actors = null;
-  const pixelRatio = Math.min(dpr, settings.dprCap);
 
   function buildActors(nextSeed) {
     if (actors) {
@@ -128,11 +136,13 @@ export async function createWorld({
       effect = options.effect ?? 0;
       sky.update(clock);
       aurora.update(clock, 0.5 + 0.35 * (tracks.settle ?? 0));
-      composer.setBloomStrength(0.4 + 0.35 * (tracks.settle ?? 0));
+      composer.setBloomStrength(0.4 + 0.35 * (tracks.settle ?? 0) + 0.2 * effect);
+      snow.update(showTime, effect);
+      motes.update(showTime, tracks, effect);
       if (actors) {
         actors.platform.update(showTime, tracks);
         actors.tree.update(showTime, tracks);
-        actors.decorations.update(showTime, tracks);
+        actors.decorations.update(showTime, tracks, effect);
         actors.presents.update(showTime, tracks);
       }
     },
@@ -141,12 +151,17 @@ export async function createWorld({
     },
     resize(nextWidth, nextHeight, nextDpr, grid, hudGrid) {
       engine.resize(nextWidth, nextHeight, nextDpr, grid);
-      composer.resize(engine.grid, settings.bloom);
+      composer.resize(engine.grid, tierSettings(engine.tier).bloom);
     },
     setQuality(nextTier) {
       const nextSettings = tierSettings(nextTier);
       engine.setTier(nextTier);
       composer.resize(engine.grid, nextSettings.bloom);
+      snow.setCount(nextSettings.snowCount);
+      motes.setCount(nextSettings.moteCount);
+      const nextPixelRatio = Math.min(dpr, nextSettings.dprCap);
+      snow.setPixelRatio(nextPixelRatio);
+      motes.setPixelRatio(nextPixelRatio);
     },
     setFocus() {},
     setEasterEgg(msLeft) {
@@ -171,6 +186,8 @@ export async function createWorld({
       aurora.dispose();
       mountains.dispose();
       terrain.dispose();
+      snow.dispose();
+      motes.dispose();
       composer.dispose();
       engine.dispose();
     },

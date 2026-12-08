@@ -55,3 +55,29 @@ test('lights, banner, presents, and greeting arrive in order', async ({ page }) 
   expect((await page.evaluate(() => window.__card.tracks())).greeting).toBeGreaterThan(0.5);
   expect(await page.evaluate(() => window.__card.ariaText())).toContain('Merry Christmas, Sam.');
 });
+
+test('ambient continues without restarting the build', async ({ page }) => {
+  await page.goto('/?test=1');
+  await page.waitForFunction(() => window.__card && window.__card.ready);
+  await page.evaluate(() => window.__card.ready);
+  await page.evaluate(() => window.__card.submit('Sam'));
+  await page.evaluate(() => window.__card.advance(19));
+  const before = await page.evaluate(() => window.__card.tracks());
+  await page.evaluate(() => window.__card.advance(3));
+  const after = await page.evaluate(() => window.__card.tracks());
+  expect(before.build).toBe(1);
+  expect(after.build).toBe(1);
+  expect(await page.evaluate(() => window.__card.phase())).toBe('IDLE');
+});
+
+test('a resize keeps the show clock and seed', async ({ page }) => {
+  await page.goto('/?test=1');
+  await page.waitForFunction(() => window.__card && window.__card.ready);
+  await page.evaluate(() => window.__card.ready);
+  await page.evaluate(() => window.__card.submit('Sam'));
+  await page.evaluate(() => window.__card.advance(8));
+  const t = await page.evaluate(() => window.__card.tracks().build);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect((await page.evaluate(() => window.__card.tracks())).build).toBe(t);
+  expect((await page.evaluate(() => window.__card.sample())).variance).toBeGreaterThan(1);
+});
