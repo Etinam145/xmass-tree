@@ -6,6 +6,7 @@
     "serve": "node scripts/serve.mjs",
     "og": "node scripts/make-og.mjs",
     "capture": "node scripts/capture.mjs",
+    "perf": "node scripts/perf.mjs",
     "test:unit": "node --test",
     "test:e2e": "playwright test"
   },
