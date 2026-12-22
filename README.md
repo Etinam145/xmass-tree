@@ -20,6 +20,12 @@ bulbs — without replaying the build. No framework, no build step, no accounts.
   poster and greeting still work.
 - Light Easter egg: tap the star for a 1.5-second white flare and faster snow.
 - `R` restarts name entry from the settled scene.
+- Background music, preloaded before the show and started with it. It eases in
+  over ~2.4s to a balanced listening level, fades on pause/resume, and
+  auto-pauses when the page is hidden or left, resuming on return only if it
+  was playing. A small top-right wave icon animates while it plays; tap it to
+  pause or resume. Music by **Vitorviolinist** (Facebook), served locally from
+  `audio/vitorviolinist.mp3`.
 
 ## Browser baseline
 
@@ -55,8 +61,8 @@ tier so thresholds can be tuned against real numbers.
 
 It is a static folder. Push it to any static host — GitHub Pages, Netlify, or
 Vercel — with the repository root as the publish directory. There is nothing to
-compile. Keep `index.html`, `css/`, `src/`, `vendor/`, `favicon.svg`, and
-`og-image.png` together.
+compile. Keep `index.html`, `css/`, `src/`, `vendor/`, `audio/`, `favicon.svg`,
+and `og-image.png` together.
 
 At publish time, change the `og:image` meta tag in `index.html` to the absolute
 URL of the deployed `og-image.png`, for example
@@ -66,8 +72,9 @@ absolute URL.
 ## Test hooks
 
 - `?test=1` exposes `window.__card` with `ready`, `submit`, `advance`, `tracks`,
-  `phase`, `sample`, `frames`, `quality`, `ariaText`, and friends. The RAF loop
-  renders but does not advance the show clock, so assertions are deterministic.
+  `phase`, `sample`, `frames`, `quality`, `ariaText`, `audio`, `toggleMusic`,
+  and friends. The RAF loop renders but does not advance the show clock, so
+  assertions are deterministic.
 - `?test=1&play=1` keeps the same API but lets the RAF clock run in real time;
   the motion capture uses this.
 - `?poster=1` renders the finished, settled scene with no interactive UI. Add
@@ -97,6 +104,7 @@ Playwright test fails on any non-local host.
 
 - Three.js `0.187.0` — `vendor/three/three.module.js`, `three.core.js`, `LICENSE`.
 - IBM Plex Mono `5.3.0` (Latin 500) — `vendor/fonts/`, `OFL.txt`.
+- Music — `audio/vitorviolinist.mp3`, credited to **Vitorviolinist** (Facebook).
 
 ## Regenerate the preview image
 
@@ -123,7 +131,8 @@ src/quality.js         tier selection and adaptive stepping
 src/name.js            name normalisation and banner fitting
 src/links.js           sender parsing and share URLs
 src/share.js           share-sheet / clipboard fallbacks
-src/audio.js           disabled audio seam for a future version
+src/audio.js           preloaded looping music controller (start/pause/resume/stop)
+audio/vitorviolinist.mp3  background music by Vitorviolinist (Facebook)
 src/world/index.js     scene composition, actors, update/dispose
 src/world/engine.js    WebGL2 renderer, camera, resize, pixel sampling
 src/world/sky.js       sky gradient and stars

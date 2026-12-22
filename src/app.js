@@ -5,7 +5,7 @@ import { shareOrCopy } from './share.js';
 import { phaseAt, tracksAt, SHOW } from './timeline.js';
 import { layoutHud, drawHud } from './hud.js';
 import { nextQuality } from './quality.js';
-import { createAudio } from './audio.js';
+import { createAudio, AUDIO_CREDIT } from './audio.js';
 
 const canvas = document.getElementById('card');
 const hudCanvas = document.getElementById('hud');
@@ -23,6 +23,9 @@ const shareName = document.getElementById('share-name');
 const shareButton = document.getElementById('share-button');
 const shareResult = document.getElementById('share-result');
 const typoGuard = document.getElementById('typo-guard');
+const musicEl = document.getElementById('music');
+const musicControl = document.getElementById('music-control');
+const musicToggle = document.getElementById('music-toggle');
 
 const params = new URLSearchParams(window.location.search);
 const TEST = params.has('test');
@@ -33,7 +36,11 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 const canAnimate =
   typeof window.requestAnimationFrame === 'function' && !reduceMotion && !POSTER;
 
-const audio = createAudio();
+const audio = createAudio({
+  element: musicEl,
+  onChange: () => updateMusicUI(),
+});
+audio.preload();
 const hudCtx = hudCanvas ? hudCanvas.getContext('2d') : null;
 
 const state = {
@@ -108,6 +115,19 @@ function updateSkip() {
     state.phase !== 'GREETING' &&
     state.phase !== 'IDLE';
   skipButton.classList.toggle('hidden', !active);
+}
+
+function updateMusicUI() {
+  const musicState = audio.getState();
+  if (musicControl) {
+    musicControl.classList.toggle('hidden', musicState === 'idle');
+  }
+  if (musicToggle) {
+    const playing = musicState === 'playing';
+    musicToggle.dataset.state = musicState;
+    musicToggle.setAttribute('aria-label', playing ? 'Pause music' : 'Play music');
+    musicToggle.title = `${playing ? 'Pause' : 'Play'} music — ${AUDIO_CREDIT}`;
+  }
 }
 
 function updateUI() {
@@ -264,6 +284,7 @@ function restart() {
     fallbackGreeting.classList.add('hidden');
   }
   hideTypoGuard();
+  audio.stop();
   syncChrome(true);
   updateSkip();
   drawFrame();
@@ -394,6 +415,23 @@ form.addEventListener('submit', (event) => {
 
 skipButton?.addEventListener('click', skip);
 
+musicToggle?.addEventListener('click', () => {
+  audio.toggle();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) audio.suspend();
+  else audio.resumeIfSuspended();
+});
+
+window.addEventListener('pagehide', () => {
+  audio.suspend();
+});
+
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted || !document.hidden) audio.resumeIfSuspended();
+});
+
 passItOn?.addEventListener('click', () => {
   const nowHidden = sharePanel.classList.toggle('hidden');
   if (!nowHidden) shareName.focus();
@@ -491,6 +529,7 @@ function loop(now) {
 }
 
 sizeHudCanvas();
+updateMusicUI();
 syncChrome(true);
 updateSkip();
 
@@ -520,6 +559,18 @@ if (TEST) {
     starPoint: () => starPoint(),
     sample: () => (world ? world.sample() : { mean: 0, variance: 0 }),
     ariaText: () => a11y.textContent,
+    audio: () => ({
+      state: audio.getState(),
+      active: audio.isActive(),
+      paused: musicEl?.paused ?? true,
+      suspended: audio.isSuspended(),
+      readyState: musicEl?.readyState ?? 0,
+      preload: musicEl?.preload ?? '',
+      currentTime: musicEl?.currentTime ?? 0,
+      volume: musicEl?.volume ?? 0,
+      src: musicEl?.currentSrc || musicEl?.src || '',
+    }),
+    toggleMusic: () => audio.toggle(),
   };
 }
 

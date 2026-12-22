@@ -12,6 +12,7 @@ const types = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
 };
 
 createServer(async (req, res) => {
@@ -25,7 +26,10 @@ createServer(async (req, res) => {
       return;
     }
     const data = await readFile(file);
-    res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+    res.writeHead(200, {
+      'content-type': types[extname(file)] ?? 'application/octet-stream',
+      'content-length': data.length,
+    });
     res.end(data);
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain' }).end('not found');
