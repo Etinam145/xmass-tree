@@ -12,6 +12,7 @@ test('phase boundaries match the 18s show', () => {
   for (const [t, p] of cases) assert.equal(phaseAt(t), p, `t=${t}`);
   assert.equal(SHOW.greetingStart, 16);
   assert.equal(SHOW.showEnd, 18);
+  assert.equal(SHOW.passOnDelay, 10);
 });
 
 test('tracks ramp independently and clamp', () => {

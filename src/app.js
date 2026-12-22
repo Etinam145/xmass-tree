@@ -54,9 +54,13 @@ const state = {
   frames: 0,
   started: false,
   queued: false,
+  passOnReady: false,
   static: !canAnimate,
   fallback: false,
 };
+
+const PASS_ON_AT = SHOW.greetingStart + SHOW.passOnDelay;
+let passOnTimer = 0;
 
 let world = null;
 let rebuilding = false;
@@ -130,12 +134,17 @@ function updateMusicUI() {
   }
 }
 
+function passOnVisible() {
+  const ready = state.passOnReady || state.t >= PASS_ON_AT;
+  return state.started && state.phase === 'IDLE' && ready && !POSTER && !state.fallback;
+}
+
 function updateUI() {
   const idle = state.started && state.phase === 'IDLE';
   const fallbackActive = state.fallback && state.started;
   form.classList.toggle('hidden', state.started || state.queued || POSTER);
   if (passItOn) {
-    passItOn.classList.toggle('hidden', !(idle && !POSTER && !state.fallback));
+    passItOn.classList.toggle('hidden', !passOnVisible());
   }
   if (restartHint) {
     restartHint.classList.toggle(
@@ -152,7 +161,7 @@ function updateUI() {
 
 let lastSyncedKey = '';
 function syncChrome(force = false) {
-  const key = `${state.phase}|${state.name}|${state.sender}|${state.started}|${state.queued}|${state.fallback}`;
+  const key = `${state.phase}|${state.name}|${state.sender}|${state.started}|${state.queued}|${state.fallback}|${passOnVisible()}`;
   if (!force && key === lastSyncedKey) return;
   lastSyncedKey = key;
   updateA11y();
@@ -224,11 +233,19 @@ function beginShow() {
   state.phase = canAnimate ? phaseAt(0) : 'IDLE';
   state.clock = 0;
   state.effect = 0;
+  state.passOnReady = false;
+  window.clearTimeout(passOnTimer);
   state.bannerUsed = fitBanner(state.name, hudGrid.cols);
   if (world) world.setSeed(state.name);
   if (fallbackGreeting) {
     fallbackGreeting.textContent = '';
     fallbackGreeting.classList.add('hidden');
+  }
+  if (!canAnimate) {
+    passOnTimer = window.setTimeout(() => {
+      state.passOnReady = true;
+      syncChrome(true);
+    }, SHOW.passOnDelay * 1000);
   }
   syncChrome(true);
   updateSkip();
@@ -244,6 +261,8 @@ function beginFallback() {
   state.t = 18;
   state.phase = 'IDLE';
   state.bannerUsed = false;
+  state.passOnReady = false;
+  window.clearTimeout(passOnTimer);
   stage?.classList.add('fallback');
   if (fallbackGreeting) {
     fallbackGreeting.textContent = greetingWithSender();
@@ -277,6 +296,8 @@ function restart() {
   state.name = 'friend';
   state.bannerUsed = false;
   state.effect = 0;
+  state.passOnReady = false;
+  window.clearTimeout(passOnTimer);
   if (input) input.value = '';
   world?.setSeed('merry-christmas');
   if (fallbackGreeting) {
@@ -559,6 +580,7 @@ if (TEST) {
     starPoint: () => starPoint(),
     sample: () => (world ? world.sample() : { mean: 0, variance: 0 }),
     ariaText: () => a11y.textContent,
+    passOnVisible: () => passOnVisible(),
     audio: () => ({
       state: audio.getState(),
       active: audio.isActive(),

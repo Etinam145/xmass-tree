@@ -45,7 +45,7 @@ test('the share flow does not contact a third party', async ({ page }) => {
   await page.waitForFunction(() => window.__card && window.__card.ready);
   await page.evaluate(() => window.__card.ready);
   await page.evaluate(() => window.__card.submit('Sam'));
-  await page.evaluate(() => window.__card.advance(19));
+  await page.evaluate(() => window.__card.advance(27));
   await page.click('#pass-it-on');
   await page.fill('#share-name', 'Ada');
   await page.click('#share-button');

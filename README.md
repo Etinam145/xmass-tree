@@ -13,7 +13,8 @@ bulbs — without replaying the build. No framework, no build step, no accounts.
   ASCII filter.
 - A single 18-second materialisation, then continuous ambient animation.
 - Name entry on first visit; the card can be passed on with `?from=<name>` so the
-  recipient sees who sent it (`— from Ada`).
+  recipient sees who sent it (`— from Ada`). The "pass it on" button appears
+  10 seconds after the Merry Christmas greeting starts.
 - Long, wide, or emoji names skip the mid-show banner and go straight to the
   greeting.
 - Reduced-motion visitors get a static poster version; if WebGL2 is missing the

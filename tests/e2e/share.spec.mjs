@@ -24,7 +24,7 @@ test('sharing signs the link and uses the share sheet', async ({ page }) => {
   });
   await boot(page);
   await submit(page, 'Sam');
-  await page.evaluate(() => window.__card.advance(19));
+  await page.evaluate(() => window.__card.advance(27));
   await page.click('#pass-it-on');
   await page.fill('#share-name', 'Ada');
   await page.click('#share-button');
@@ -44,7 +44,7 @@ test('without a share sheet it copies the link', async ({ page }) => {
   });
   await boot(page);
   await submit(page, 'Sam');
-  await page.evaluate(() => window.__card.advance(19));
+  await page.evaluate(() => window.__card.advance(27));
   await page.click('#pass-it-on');
   await page.click('#share-button');
   expect(await page.evaluate(() => window.__copied.length)).toBe(1);

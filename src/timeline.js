@@ -12,6 +12,7 @@ export const SHOW = Object.freeze({
   presentsEnd: 14.6,
   settleStart: 14.6,
   greetingStart: 16,
+  passOnDelay: 10,
   showEnd: 18,
 });
 
