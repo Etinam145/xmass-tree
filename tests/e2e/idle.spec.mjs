@@ -41,6 +41,48 @@ test('pass it on appears ten seconds after the greeting starts', async ({ page }
   await expect(page.locator('#pass-it-on')).toBeVisible();
 });
 
+test('pass it on sits top-left as quiet credit-sized text', async ({ page }) => {
+  for (const [width, height] of [
+    [360, 640],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await boot(page);
+    await submit(page, 'Sam');
+    await page.evaluate(() => window.__card.advance(27));
+
+    const pass = page.locator('#pass-it-on');
+    await expect(pass).toBeVisible();
+    await expect(pass).toHaveText('pass it on →');
+
+    const box = await pass.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x).toBeLessThan(30);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeLessThan(30);
+
+    const styles = await pass.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const credit = getComputedStyle(document.querySelector('.music-credit'));
+      return {
+        fontSize: style.fontSize,
+        creditFontSize: credit.fontSize,
+        fontFamily: style.fontFamily,
+        creditFontFamily: credit.fontFamily,
+        letterSpacing: style.letterSpacing,
+        creditLetterSpacing: credit.letterSpacing,
+        border: style.borderTopWidth,
+        background: style.backgroundColor,
+      };
+    });
+    expect(styles.fontSize).toBe(styles.creditFontSize);
+    expect(styles.fontFamily).toBe(styles.creditFontFamily);
+    expect(styles.letterSpacing).toBe(styles.creditLetterSpacing);
+    expect(styles.border).toBe('0px');
+    expect(styles.background).toBe('rgba(0, 0, 0, 0)');
+  }
+});
+
 test('reduced motion renders a static poster with the greeting', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await boot(page);
